@@ -5,6 +5,7 @@ import json
 import mimetypes
 import os
 import secrets
+import signal
 import sqlite3
 import sys
 import threading
@@ -18,10 +19,13 @@ from urllib.parse import urlsplit
 
 import engine as V
 import estate as E
+import handy
+
+HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -82,7 +86,33 @@ def view(c, s):
     return V.public(c, s, VERSION)
 
 
-action = V.action
+def action(c, s, d):
+    op = str(d.get("action", "")).strip()
+    if op in ("stop", "restore") or (op == "chat" and V.is_stop(d.get("message"))):
+        HANDY.stop("Estate session ended")
+    return V.action(c, s, d)
+
+
+def control(token, d):
+    op = d.get("op")
+    if op == "stop":
+        return HANDY.stop()
+    if op == "status":
+        return HANDY.summary()
+    if op == "ack":
+        E.require(d.get("confirmed") is True, "Verify the physical stop first.")
+        return HANDY.acknowledge()
+    tab = d.get("tab")
+    E.require(isinstance(tab, str) and 16 <= len(tab) <= 80, "Missing control tab.")
+    owner = token, tab
+    if op == "beat":
+        return HANDY.beat(owner, d.get("job"))
+    E.require(op in ("check", "play"), "Unknown device operation.")
+    with db() as c:
+        E.require(not load(c)["paused"], "Resume the estate before using the device.")
+        if op == "play":
+            return HANDY.play(owner, d)
+    return HANDY.check(owner, d)
 
 
 def update_time(now):
@@ -243,7 +273,10 @@ class Handler(BaseHTTPRequestHandler):
         token = self.session()
         if SESSIONS.get(token, 0) <= time.time():
             return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/handy":
+            return self.send(200, control(token, d))
         if post and url == "/logout":
+            HANDY.stop("Signed out")
             SESSIONS.pop(token, None)
             return self.send(200, {}, cookie="devotion=; Path=/; Max-Age=0")
         if not post and url.startswith("/media/"):
@@ -256,6 +289,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {})
         if (post and url != "/action") or (not post and url != "/state"):
             return self.send(404, {})
+        if post and (
+            d.get("action") == "stop"
+            or d.get("action") == "chat"
+            and V.is_stop(d.get("message"))
+        ):
+            HANDY.stop("Estate stop")
         with db() as c:
             s = load(c)
             if not post and self.headers.get("X-Revision") == str(s["revision"]):
@@ -321,12 +360,16 @@ def start():
         url += "#" + ACCESS
     if "--open" in sys.argv and LOCAL == "127.0.0.1":
         webbrowser.open(url)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        HANDY.stop("Server shutting down")
         server.server_close()
+        if not HANDY.done.wait(7) or HANDY.summary()["phase"] == "Unconfirmed":
+            print(handy.UNKNOWN, flush=True)
 
 
 if __name__ == "__main__":

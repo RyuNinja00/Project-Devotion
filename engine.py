@@ -266,10 +266,18 @@ def text_messages(s, i, thread, shared=False):
     return [dict(role="system", content=system)] + parts
 
 
+def is_stop(message):
+    return isinstance(message, str) and message.strip().casefold().strip(".! ") in (
+        "red",
+        "stop",
+        "safeword",
+    )
+
+
 def converse(c, s, d):
     tid = d.get("thread")
     message = field(d.get("message"), 3500, True)
-    if message.casefold().strip(".! ") in ("red", "stop", "safeword"):
+    if is_stop(message):
         return halt(s)
     require(not s["paused"], "Session stopped. Resume before sending a message.")
     shared = tid == "house"

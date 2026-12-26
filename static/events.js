@@ -200,6 +200,12 @@ document.addEventListener("click", async (e) => {
   const op = b.dataset.op,
     v = b.dataset.v;
   try {
+    if (op.startsWith("ha-")) return await handyAction(op);
+    if (
+      page === "Handy" &&
+      ["pick", "logout", "menu", "advance", "lessonSkill"].includes(op)
+    )
+      leaveHandy(op === "logout");
     if (op === "close") return modal.close();
     if (op === "menu")
       return openBox(
@@ -284,7 +290,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (op === "stop" || op === "resume") {
-      silence();
+      leaveHandy();
       await act(op);
       modal.close();
       return;
@@ -433,31 +439,6 @@ document.addEventListener("click", async (e) => {
         await act(op, { save: v }, false);
         go(op === "restore" ? "Estate" : "Vault");
       }
-      return;
-    }
-    if (op === "play") {
-      silence();
-      let start = performance.now();
-      drawing = setInterval(() => {
-        const t = (performance.now() - start) / 1000;
-        if (!$("#cursor") || t >= 30 || s?.paused) return silence();
-        $("#cursor").style.left =
-          rhythm(t, Number($("#pace input").value), P()) + "%";
-      }, 40);
-      return;
-    }
-    if (op === "silence") return silence();
-    if (op === "script") {
-      const pace = Number($("#pace input").value);
-      download(P().name + "-practice.funscript", {
-        version: "1.0",
-        inverted: false,
-        range: 90,
-        actions: Array.from({ length: 301 }, (_, i) => ({
-          at: i * 100,
-          pos: rhythm(i / 10, pace, P()),
-        })),
-      });
       return;
     }
     if (op === "export") {

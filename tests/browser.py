@@ -1,5 +1,6 @@
 """Exercise a real HTTP server in Chromium. No configured model is needed."""
 
+import json
 import os
 import shutil
 import sys
@@ -10,8 +11,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from playwright.sync_api import sync_playwright
 from test_devotion import Model, ThreadingHTTPServer
+from test_handy import Device
 
 import app
+import handy
+
+device = Device(step=210)
+app.HANDY = handy.Controller(lambda *args: device)
 
 tmp = tempfile.TemporaryDirectory()
 app.ACCESS = "test-passphrase"
@@ -104,8 +110,107 @@ with sync_playwright() as pw:
                 assert p.evaluate("page") == tab
                 if p.evaluate("document.documentElement.scrollWidth > innerWidth+2"):
                     errors.append("Overflow " + str(w) + " " + tab)
-                if w == 1440 and tab in ["Studio", "Rooms", "Residents"]:
+                if w == 1440 and tab in ["Studio", "Rooms", "Residents", "Handy"]:
                     snap(tab)
+        view(1440, 990)
+        nav("Handy")
+
+        def upload_ha(kind, data):
+            p.set_input_files(
+                f"#haImports [name={kind}]",
+                {
+                    "name": "example.json",
+                    "mimeType": "application/json",
+                    "buffer": json.dumps(data).encode(),
+                },
+            )
+
+        def start_ha():
+            p.fill("[name=appId]", "fake-app")
+            p.fill("[name=key]", "test-connection-key")
+            before = device.paths().count("/hsp/play")
+            click("ha-check")
+            until('HA.state.phase==="Checked"')
+            assert device.paths().count("/hsp/play") == before
+            assert p.input_value("[name=key]") == ""
+            assert p.is_disabled("[data-op=ha-play]")
+            p.check("[name=accept]")
+            click("ha-play")
+            until('HA.state.phase==="Playing"')
+
+        click("ha-build")
+        click("ha-preview")
+        until("HA.preview>0")
+        click("ha-preview")
+        with p.expect_download() as event:
+            click("ha-export")
+        assert json.loads(event.value.path().read_text())["actions"] == p.evaluate(
+            "HA.plan.actions"
+        )
+        assert not device.calls
+        p.select_option("[name=partner]", "elena")
+        assert p.is_disabled("[data-op=ha-export]")
+        upload_ha("library", {"acts": {"oops": {}}})
+        p.get_by_text("Choose a motion_library.json file.", exact=True).first.wait_for()
+        sample = dict(
+            rate=dict(mean=1.2),
+            center=dict(mean=50),
+            amp=dict(mean=45),
+            motifs=[
+                dict(
+                    id="a", rate=1.2, center=50, amp=40, strokes=[[600, 40], [400, 60]]
+                )
+            ],
+        )
+        upload_ha("library", {"acts": {"custom_pattern": sample}})
+        until("!!HA.lib")
+        upload_ha(
+            "profile",
+            {
+                "acts": {},
+                "motifs": {"a": 0.5},
+                "banned": {},
+                "characters": {"ignoreMe": {}},
+            },
+        )
+        until("!!HA.prefs")
+        assert p.evaluate("HA.prefs.motifs.a===.5 && !HA.prefs.characters")
+        p.select_option("[name=partner]", "elena")
+        p.select_option("[name=duet]", "together")
+        p.fill("[name=pace]", "37")
+        click("ha-pace")
+        until("P().pace===37")
+        click("ha-build")
+        start_ha()
+        p.wait_for_timeout(2020)
+        assert p.evaluate("HA.state.phase") == "Playing"
+        snap("adaptive")
+        click("ha-stop")
+        until('HA.state.phase==="Idle"')
+        assert device.mode == 2 and device.paths().count("/hsp/play") == 1
+        start_ha()
+        p.keyboard.press("Escape")
+        until('HA.state.phase==="Idle"')
+        assert device.mode == 2
+        start_ha()
+        nav("Rooms")
+        assert app.HANDY.done.wait(1) and device.mode == 2
+        view(390, 844)
+        nav("Handy")
+        click("ha-clear")
+        assert p.evaluate("!HA.prefs&&!HA.lib")
+        click("ha-build")
+        start_ha()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+2")
+        snap("adaptive-phone")
+        device.fail.add("/hsp/stop")
+        click("ha-stop")
+        until('HA.state.phase==="Unconfirmed"')
+        assert p.is_visible("[data-op=ha-ack]")
+        device.fail.clear()
+        device.mode = 2
+        click("ha-ack")
+        until('HA.state.phase==="Idle"')
         view(1440, 990)
         nav("Academy")
         click("lesson")

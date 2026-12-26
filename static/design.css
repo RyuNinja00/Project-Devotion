@@ -844,23 +844,6 @@ dialog p {
   float: right;
   border-radius: 6px;
 }
-.sim {
-  position: relative;
-  background: #4a4042;
-  height: 5px;
-  border-radius: 5px;
-  margin: 35px auto;
-}
-#cursor {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 20px;
-  width: 22px;
-  height: 22px;
-  background: var(--gold);
-}
 .landing {
   margin: 0;
   min-height: 100dvh;
@@ -1161,5 +1144,138 @@ dialog p {
   }
   .slim .timeline {
     gap: 9px;
+  }
+}
+
+/* Handy Adaptive */
+[hidden] {
+  display: none !important;
+}
+#haMonitor {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 14px var(--gutter);
+  background: #201e25;
+  border-bottom: 1px solid #4b4048;
+}
+#haMonitor strong {
+  color: var(--gold);
+  font-weight: 550;
+}
+#haMonitor .stop {
+  min-height: 42px;
+  white-space: nowrap;
+}
+#haMonitor.haAlert {
+  background: #3b2029;
+  border-color: #9a4a55;
+}
+#haMonitor.haAlert .stop {
+  background: #ad3648;
+  color: white;
+}
+#haMonitor .row {
+  flex-shrink: 0;
+}
+#haDetail {
+  font-size: 13px;
+  color: #d0c7d0;
+  overflow-wrap: anywhere;
+}
+#haVerified {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #141318;
+  color: var(--gold);
+}
+#haConsole .panel + .panel {
+  margin-top: 16px;
+}
+#haConsole .spread label {
+  flex: 1;
+}
+#haConsole .haFields {
+  display: grid;
+  gap: 15px;
+  margin: 16px 0 0;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+#haConsole .haFields:disabled {
+  opacity: 0.6;
+}
+#haConsole label,
+#haConsole div {
+  min-width: 0;
+}
+#haConsole .haLimits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#haConsole .duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.haWave {
+  position: relative;
+  border-radius: 10px;
+  height: 110px;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    0deg,
+    #17151b,
+    #17151b 21px,
+    #302a33 21px,
+    #302a33 22px
+  );
+  color: var(--gold);
+  margin: 16px 0 10px;
+}
+.haWave svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#haHead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-left: 2px solid #f1eeee;
+}
+#haHint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  #haMonitor {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 9px var(--gutter);
+  }
+  #haMonitor .row {
+    width: 100%;
+  }
+  #haMonitor button {
+    flex: 1;
+  }
+  #haDetail {
+    font-size: 12px;
+  }
+  #haConsole input[type="file"] {
+    font-size: 12px;
+    padding: 8px;
   }
 }

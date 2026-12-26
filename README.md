@@ -1,4 +1,4 @@
-# Project Devotion 2.0.0
+# Project Devotion 2.1.0
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
 
@@ -13,6 +13,10 @@ For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux ru
 
 See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
 
+## Upgrading from 2.0
+
+Run `python backup.py` from the old folder and stop the old server. Extract 2.1 to a separate directory. Copy your old data folder to the new directory or keep the same DEVOTION_DATA location. For Compose keep the same project name, .env settings and data volume. Run only one instance. Your residents, conversations, photos, tempo and checkpoints use the same database format. No device session is stored or restored.
+
 ## Try this first
 
 - In **Estate**, open **A lesson in timing**. Inspect the two-person library scene. Both solo reference portraits and the joint photo are bundled examples.
@@ -22,6 +26,8 @@ See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs
 - Select **Feedback** on a private reply. Choose an aspect and more or less of it. Personal notes, feedback and house-wide preferences can be reviewed under **Residents → Memory**. Chat feedback guides the selected language model. Offline, ask about feedback to inspect the last instruction.
 - In **Rooms** arrange an encounter between Jade and Claire in the garden. Choose a direction. Advance 12 hours and look under **Chronicle → Outcome**. Use **Bonds** to compare their relationship.
 - In **Studio** select Vivian, choose Elena as the second resident and preview the prompt. Check the two reference thumbnails. Connect an image server before requesting a new photograph.
+
+- Go to **Handy**, choose a resident and **Build pass**. Preview the waveform offline. See [Handy control](docs/HANDY.md) to reuse your training files or set up direct control.
 
 ## What changes over time
 
@@ -38,6 +44,6 @@ All residents start with romance between residents turned off. Opt in separately
 - The default clock is manual. Use house settings for real time or accelerated schedules. The server updates on whole estate hours. After downtime it catches up at most 48 estate hours. Background model calls and daily photographs default off. On accelerated time, several estate days can pass in one real day.
 - **Stop** or sending the exact word **red**, **stop** or **safeword** halts the simulation, switches the clock to manual and cancels local work. Resume explicitly. A request already accepted by an external server may finish there and incur a charge even though its output is discarded here.
 - The app includes adult fictional power-exchange themes. The model receives the limits you enter. Prompt instructions cannot guarantee a model's behavior. Photo Studio is for non-explicit, clothed fictional adults aged 21 or older. The app sends photo descriptions and selected reference files to the configured image engine. Review the provider and its own controls before enabling automated work.
-- **Rehearsal** is a visual timing preview with optional 30-second .funscript export for inspection. It has no hardware, Bluetooth or connection-key access. Existing Handy Adaptive and Marinara installations remain independent.
-- Working state, generated images and provider keys live in the local SQLite file. Keep it private. It is not encrypted by the application. Protect backups, provider logs and the machine hosting the server. Only bundled art and client scripts are public to someone who can reach the server. Uploaded and generated media require sign-in.
+- **Handy** uses the Handy Adaptive engine for preview, .funscript export and optional direct control via Handy REST v3. Each live pass requires a manual check and start. Stop requests are best effort. Use the physical controls immediately if movement continues or the stop is unconfirmed. No model, saved scene or background process can start a pass. Read [Handy control](docs/HANDY.md) before connecting.
+- Working state, generated images and AI provider keys live in the local SQLite file. Keep it private. It is not encrypted by the application. Protect backups, provider logs and the machine hosting the server. Only bundled art and client scripts are public to someone who can reach the server. Uploaded and generated media require sign-in.
 - The activity feed retains the latest 300 events. Each conversation keeps 150 messages. Journals keep 40 entries, personal feedback keeps 40 examples, and active standing instructions keep 80. Pin important facts. Gallery removal does not erase media bytes from backups, older checkpoints or the local media table.

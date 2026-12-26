@@ -197,7 +197,13 @@ function messages() {
   const log = s.chats[tid()] || [],
     model = s.config.text_url && s.config.text_model;
   return (
-    section("Conversations", btn("Studio", "Studio", "studio", who)) +
+    section(
+      "Conversations",
+      '<div class="row wraprow">' +
+        btn("Handy", "Handy", "nav", "Handy") +
+        btn("Studio", "Studio", "studio", who) +
+        "</div>",
+    ) +
     `<div class="messages"><section class="roster">${btn("Rooms", "In this room", "group", "", group ? "active" : "flat")}${people()
       .map((r) =>
         B(
@@ -393,25 +399,4 @@ function vault() {
     section("Save points") +
     `<div class="columns"><div>${panel("Create a checkpoint", `<form id="checkpoint">${input("Name", "name", stamp(s.time), "text", "required maxlength=60")}${submit("Save checkpoint")}</form>` + notes("Time, relationships, characters, gallery, lessons and chats are included. Provider settings are shared across saves. Restoring creates a safety copy and disables automatic time and background requests. Keep one of the 24 slots free."))}</div><div>${panel("Your checkpoints", s.saves.map((x) => `<div class="line"><h4>${h(x.name)}</h4>${tiny(stamp(x.at))}<div class="row mt">${B("Restore", "restore", x.id)}${B("Delete", "removeSave", x.id, "flat danger")}</div></div>`).join("") || empty("No checkpoints yet."), badge(s.saves.length + "/24"))}</div></div>`
   );
-}
-function rehearsal() {
-  const r = P();
-  return (
-    section("Rhythm rehearsal") +
-    pick() +
-    `<div class="columns">${panel("Simulated motion", `<div class="sim"><div id="cursor"></div></div><form id="pace">${input("Preferred tempo", "pace", r.pace, "range", "min=10 max=90")}<div class="row wraprow">${B("Play preview", "play")}${B("Stop preview", "silence")}${submit("Keep tempo")}</div></form>` + notes("Visual rehearsal only. No device is connected. A 30-second preview ends automatically."))}${panel(h(r.name) + " · Rhythm", metric("Training", r.skills.Rhythm) + notes("Rehearse a cue sequence and mark progress in the academy. Export a 30-second timing example for review in a compatible script editor. Inspect and calibrate before any device use.") + btn("Academy", "Teach rhythm", "lessonSkill", "Rhythm", "full") + B("Export .funscript", "script", "", "full"))}</div>`
-  );
-}
-function rhythm(t, pace, r) {
-  const beats = 0.16 + pace / 180,
-    wave = 2 * Math.PI * beats * t;
-  return Math.round(
-    50 +
-      (12 + r.skills.Rhythm * 0.1) *
-        Math.sin(wave + 0.2 * Math.sin(wave * 0.5)),
-  );
-}
-function silence() {
-  clearInterval(drawing);
-  if ($("#cursor")) $("#cursor").style.left = "50%";
 }

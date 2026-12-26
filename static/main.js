@@ -36,7 +36,7 @@ const icons = {
   back: "M20 12H4m6 6-6-6 6-6",
   tick: "M3 12l6 6L21 6",
   spark: "M12 2q1 9 10 10-9 1-10 10Q11 13 2 12q9-1 10-10Z",
-  Rehearsal: "M2 13h4l3-9 5 16 3-11 2 4h3",
+  Handy: "M2 13h4l3-9 5 16 3-11 2 4h3",
   logout: "M10 4H4v16h6M9 12h12m-5-5 5 5-5 5",
 };
 const I = (name, n = 18) =>
@@ -123,8 +123,7 @@ let s,
   logType = "All",
   anchor = "",
   showForm = "",
-  drafts = {},
-  drawing = 0;
+  drafts = {};
 const navigation = [
   "Estate",
   "Rooms",
@@ -134,7 +133,7 @@ const navigation = [
   "Bonds",
   "Studio",
   "Chronicle",
-  "Rehearsal",
+  "Handy",
   "Vault",
   "Settings",
 ];
@@ -154,6 +153,7 @@ function brand() {
   return `<div class="brand"><img alt="" src="/static/crest.svg"><div><small>PROJECT</small><strong>Devotion</strong></div></div>`;
 }
 function login() {
+  leaveHandy(true);
   if (modal.open) modal.close();
   s = null;
   app.innerHTML = `<main class="landing"><form id="login" class="login">${brand()}<h1>Welcome home</h1>${notes("A private estate for fictional adults. Sign in to continue.")}${input("Estate password", "password", "", "password", 'required autocomplete="current-password"')}${submit("Enter the estate " + I("right"))}${tiny("Local launch · See the password in the server window.")}</form></main>`;
@@ -198,6 +198,7 @@ async function refresh(force = false) {
     oldPage = page;
   const result = await send("/state");
   if (result.unchanged) return;
+  if (!force && page === "Handy" && !result.state.paused && !s?.paused) return;
   if (!force && (!s || s.revision !== old || oldPage !== page || busy)) return;
   if (
     !force &&
@@ -225,6 +226,7 @@ async function refresh(force = false) {
   }
 }
 function go(to, id) {
+  if (page === "Handy") leaveHandy();
   if (modal.open) modal.close();
   if (id && person(id)) who = id;
   if (!navigation.includes(to)) to = "Estate";
@@ -266,13 +268,14 @@ function render() {
     Chronicle: chronicle,
     Settings: settings,
     Vault: vault,
-    Rehearsal: rehearsal,
+    Handy: handyPage,
   }[page];
   const time = `<div class="time">${I(s.time % 24 >= 18 || s.time % 24 < 7 ? "Moon" : "Clock")} ${D(s.time)} <b>·</b> ${T(s.time)}</div>`;
   app.innerHTML = `<aside>${brand()}<nav>${menu}</nav><footer>${btn("logout", "Sign out", "logout", "", "flat")}<small>v${s.release}</small></footer></aside><main><header><div class="row">${B(I("more", 23), "menu", "", "icon mobile", 'aria-label="Navigation"')}<span class="crumb">${page}</span></div><div class="row">${pending().length ? B("Working · " + pending().length, "jobs", "", "flat") : ""}${time}${B(s.paused ? "Resume" : I("stop", 15) + " Stop", s.paused ? "resume" : "stop", "", s.paused ? "gold" : "stop")}</div></header><div class="wrap">${s.paused ? '<div class="notice">Session stopped. Simulation and new replies are paused.</div>' : ""}${current()}</div><div class="dock">${["Estate", "Messages", "Academy", "Studio", "more"].map((k) => B(I(k, 20) + (k === "more" ? "More" : k), k === "more" ? "menu" : "nav", k, k === page ? "selected" : "")).join("")}</div></main>`;
   if (page === "Messages") {
     $("#stream").scrollTop = $("#stream").scrollHeight;
   }
+  mountHandy();
   document.title = page + " · Project Devotion";
 }
 function timeline(e) {
