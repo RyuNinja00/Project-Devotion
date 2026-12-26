@@ -1,4 +1,5 @@
 """Project Devotion • run with Python 3.11 or newer."""
+
 import contextlib
 import json
 import mimetypes
@@ -11,37 +12,51 @@ import time
 import traceback
 import webbrowser
 from http.cookies import SimpleCookie
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-import estate as E
-import engine as V
 
-ROOT=Path(__file__).resolve().parent
-DATA=Path(os.environ.get("DEVOTION_DATA",ROOT/"data"))
-VERSION="2.0.0"
-LOCK=threading.RLock()
-SESSIONS={}
-FAILURES={}
-ACCESS=os.environ.get("DEVOTION_PASSWORD","") or secrets.token_urlsafe(20)
-LOCAL=os.environ.get("DEVOTION_HOST","127.0.0.1")
-PORT=int(os.environ.get("DEVOTION_PORT","8797"))
-STATIC=ROOT/"static"
-BOOT=time.time()
+import engine as V
+import estate as E
+
+ROOT = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
+VERSION = "2.0.0"
+LOCK = threading.RLock()
+SESSIONS = {}
+FAILURES = {}
+ACCESS = os.environ.get("DEVOTION_PASSWORD", "") or secrets.token_urlsafe(20)
+LOCAL = os.environ.get("DEVOTION_HOST", "127.0.0.1")
+PORT = int(os.environ.get("DEVOTION_PORT", "8797"))
+STATIC = ROOT / "static"
+BOOT = time.time()
+
 
 @contextlib.contextmanager
 def db():
-    with LOCK,contextlib.closing(sqlite3.connect(DATA/"estate.sqlite3",timeout=15)) as c, c:
+    with (
+        LOCK,
+        contextlib.closing(sqlite3.connect(DATA / "estate.sqlite3", timeout=15)) as c,
+        c,
+    ):
         yield c
+
+
 def encode(d):
-    return json.dumps(d,ensure_ascii=False,separators=(",",":"))
-def save(c,s):
-    s["revision"]=s.get("revision",0)+1
-    c.execute("replace into world values(1,?)",(encode(s),))
+    return json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+
+
+def save(c, s):
+    s["revision"] = s.get("revision", 0) + 1
+    c.execute("replace into world values(1,?)", (encode(s),))
+
+
 def load(c):
     return json.loads(c.execute("select content from world where id=1").fetchone()[0])
+
+
 def init():
-    DATA.mkdir(exist_ok=True,parents=True)
+    DATA.mkdir(exist_ok=True, parents=True)
     with db() as c:
         c.executescript("""
         create table if not exists world(id integer primary key,content text);
@@ -50,161 +65,269 @@ def init():
         create table if not exists config(id integer primary key,content text);
         """)
         if not c.execute("select count(*) from world").fetchone()[0]:
-            save(c,E.fresh())
-        s=V.S.migrate(load(c))
-        if not s['clock']:s['clock']=time.time()
+            save(c, E.fresh())
+        s = V.S.migrate(load(c))
+        if not s["clock"]:
+            s["clock"] = time.time()
         for j in V.pending(s):
-            if j["status"]=="Working":
-                j.update(status="Failed",error="Interrupted by restart. Verify the provider before retrying.")
-        save(c,s)
-def view(c,s):
-    return V.public(c,s,VERSION)
-action=V.action
+            if j["status"] == "Working":
+                j.update(
+                    status="Failed",
+                    error="Interrupted by restart. Verify the provider before retrying.",
+                )
+        save(c, s)
+
+
+def view(c, s):
+    return V.public(c, s, VERSION)
+
+
+action = V.action
+
 
 def update_time(now):
     with db() as c:
-        s=load(c)
-        speed=s["speed"]
-        if not speed or s["paused"]:return
-        elapsed=(now-s["clock"])*speed/3600
-        if elapsed<1:return
-        V.simmer(c,s,min(int(elapsed),48))
-        s["clock"]=now if elapsed>=48 else s["clock"]+int(elapsed)*3600/speed
-        save(c,s)
+        s = load(c)
+        speed = s["speed"]
+        if not speed or s["paused"]:
+            return
+        elapsed = (now - s["clock"]) * speed / 3600
+        if elapsed < 1:
+            return
+        V.simmer(c, s, min(int(elapsed), 48))
+        s["clock"] = now if elapsed >= 48 else s["clock"] + int(elapsed) * 3600 / speed
+        save(c, s)
+
+
 def run_job():
     with db() as c:
-        s=load(c)
-        j=next((j for j in reversed(s["jobs"]) if j["status"]=="Queued"),None)
-        if not j:return False
-        j["status"]="Working"
-        save(c,s)
+        s = load(c)
+        j = next((j for j in reversed(s["jobs"]) if j["status"] == "Queued"), None)
+        if not j:
+            return False
+        j["status"] = "Working"
+        save(c, s)
     try:
-        with db() as c:cfg,args=V.work(c,s,j)
-        res=V.perform(j,cfg,args)
         with db() as c:
-            latest=load(c)
-            target=next((k for k in latest["jobs"] if j["id"]==k["id"]),None)
-            if target and target["status"]=="Working":
-                V.finish(c,latest,target,res)
-                save(c,latest)
+            cfg, args = V.work(c, s, j)
+        res = V.perform(j, cfg, args)
+        with db() as c:
+            latest = load(c)
+            target = next((k for k in latest["jobs"] if j["id"] == k["id"]), None)
+            if target and target["status"] == "Working":
+                V.finish(c, latest, target, res)
+                save(c, latest)
     except Exception as ex:
         with db() as c:
-            latest=load(c)
+            latest = load(c)
             for k in latest["jobs"]:
-                if k["id"]==j["id"] and k["status"]=="Working":
-                    k.update(status="Failed",error=str(ex)[:240] if type(ex) is ValueError else "Unexpected provider response. Check the selected API format.")
-            save(c,latest)
+                if k["id"] == j["id"] and k["status"] == "Working":
+                    k.update(
+                        status="Failed",
+                        error=str(ex)[:240]
+                        if type(ex) is ValueError
+                        else "Unexpected provider response. Check the selected API format.",
+                    )
+            save(c, latest)
     return True
+
+
 def runner(clock=False):
     while True:
         try:
-            if clock:update_time(time.time())
-            elif run_job():continue
-        except Exception:traceback.print_exc()
-        time.sleep(5 if clock else .75)
-
-class Handler(BaseHTTPRequestHandler):
-    server_version="Devotion"
-    sys_version=""
-    def log_message(self,*args):
-        pass
-    def send(self,status,content,mime="application/json",cookie=None,cache=False):
-        if not isinstance(content,bytes):content=encode(content).encode()
-        self.send_response(status)
-        if cookie:self.send_header("Set-Cookie",cookie)
-        self.send_header("Content-Type",mime)
-        self.send_header("Content-Length",str(len(content)))
-        self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Referrer-Policy","no-referrer")
-        self.send_header("Cache-Control","private, max-age=86400" if cache else "no-store")
-        self.send_header("Content-Security-Policy","default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-        self.end_headers()
-        self.wfile.write(content)
-    def session(self):
-        cookies=SimpleCookie()
-        with contextlib.suppress(Exception):cookies.load(self.headers.get("Cookie",""))
-        return cookies["devotion"].value if "devotion" in cookies else ""
-    def login(self,d):
-        now=time.time()
-        ip=self.client_address[0]
-        with LOCK:
-            fails=FAILURES[ip]=[t for t in FAILURES.get(ip,[]) if now-t<60]
-            if len(fails)>=10:return self.send(429,{"error":"Try again in one minute."})
-            if not secrets.compare_digest(str(d.get("password","")).encode(),ACCESS.encode()):
-                fails.append(now)
-                return self.send(403,{"error":"Incorrect estate password."})
-            FAILURES.pop(ip,None)
-            for k,t in list(SESSIONS.items()):
-                if t<=now:del SESSIONS[k]
-            token=secrets.token_urlsafe(32)
-            SESSIONS[token]=now+43200
-        return self.send(200,{"ok":True},cookie="devotion="+token+"; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"+("; Secure" if os.getenv("DEVOTION_HTTPS")=="1" else ""))
-    def handle_api(self):
-        url=urlsplit(self.path).path
-        post=self.command=="POST"
-        if not post and (url=="/" or url.startswith("/static/")):
-            path=(STATIC/("index.html" if url=="/" else url[8:])).resolve()
-            if path.parent!=STATIC.resolve() or not path.is_file():return self.send(404,{})
-            mime=mimetypes.guess_type(path)[0] or "application/octet-stream"
-            return self.send(200,path.read_bytes(),mime,cache=mime.startswith("image/"))
-        if not post and url=="/health":return self.send(200,{"version":VERSION})
-        if post:
-            origin=self.headers.get("Origin","")
-            if (origin and urlsplit(origin).netloc!=self.headers.get("Host")) or self.headers.get("X-Devotion")!="1":
-                return self.send(403,{"error":"Refresh Project Devotion using its own address."})
-            n=int(self.headers.get("Content-Length","0"))
-            E.require(0<n<=12_000_000,"Upload a file under 8 MB.")
-            d=json.loads(self.rfile.read(n))
-            E.require(isinstance(d,dict),"Expected an object.")
-            if url=="/login":return self.login(d)
-        token=self.session()
-        if SESSIONS.get(token,0)<=time.time():return self.send(401,{"error":"Sign in to your estate."})
-        if post and url=="/logout":
-            SESSIONS.pop(token,None)
-            return self.send(200,{},cookie="devotion=; Path=/; Max-Age=0")
-        if not post and url.startswith("/media/"):
-            with db() as c:row=c.execute("select mime,content from media where id=?",(url[7:],)).fetchone()
-            if row:return self.send(200,row[1],row[0],cache=True)
-            return self.send(404,{})
-        if (post and url!="/action") or (not post and url!="/state"):return self.send(404,{})
-        with db() as c:
-            s=load(c)
-            if not post and self.headers.get("X-Revision")==str(s["revision"]):
-                return self.send(200,{"unchanged":True})
-            result=None
-            if post:
-                result=action(c,s,d)
-                save(c,s)
-            reply={"state":view(c,s),"result":result}
-        self.send(200,reply)
-    def do_GET(self):
-        try:self.handle_api()
-        except (BrokenPipeError,ConnectionResetError):pass
-        except (ValueError,TypeError,KeyError,AttributeError,OverflowError,IndexError) as e:
-            self.send(400,{"error":str(e) if type(e) is ValueError else "Invalid input. Check the form."})
+            if clock:
+                update_time(time.time())
+            elif run_job():
+                continue
         except Exception:
             traceback.print_exc()
-            self.send(500,{"error":"Request failed. Check the local server log."})
-    do_POST=do_GET
+        time.sleep(5 if clock else 0.75)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Devotion"
+    sys_version = ""
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, content, mime="application/json", cookie=None, cache=False):
+        if not isinstance(content, bytes):
+            content = encode(content).encode()
+        self.send_response(status)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Cache-Control", "private, max-age=86400" if cache else "no-store"
+        )
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        )
+        self.end_headers()
+        self.wfile.write(content)
+
+    def session(self):
+        cookies = SimpleCookie()
+        with contextlib.suppress(Exception):
+            cookies.load(self.headers.get("Cookie", ""))
+        return cookies["devotion"].value if "devotion" in cookies else ""
+
+    def login(self, d):
+        now = time.time()
+        ip = self.client_address[0]
+        with LOCK:
+            fails = FAILURES[ip] = [t for t in FAILURES.get(ip, []) if now - t < 60]
+            if len(fails) >= 10:
+                return self.send(429, {"error": "Try again in one minute."})
+            if not secrets.compare_digest(
+                str(d.get("password", "")).encode(), ACCESS.encode()
+            ):
+                fails.append(now)
+                return self.send(403, {"error": "Incorrect estate password."})
+            FAILURES.pop(ip, None)
+            for k, t in list(SESSIONS.items()):
+                if t <= now:
+                    del SESSIONS[k]
+            token = secrets.token_urlsafe(32)
+            SESSIONS[token] = now + 43200
+        return self.send(
+            200,
+            {"ok": True},
+            cookie="devotion="
+            + token
+            + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"
+            + ("; Secure" if os.getenv("DEVOTION_HTTPS") == "1" else ""),
+        )
+
+    def handle_api(self):
+        url = urlsplit(self.path).path
+        post = self.command == "POST"
+        if not post and (url == "/" or url.startswith("/static/")):
+            path = (STATIC / ("index.html" if url == "/" else url[8:])).resolve()
+            if path.parent != STATIC.resolve() or not path.is_file():
+                return self.send(404, {})
+            mime = (
+                {
+                    ".js": "text/javascript",
+                    ".css": "text/css",
+                    ".html": "text/html",
+                    ".svg": "image/svg+xml",
+                }.get(path.suffix)
+                or mimetypes.guess_type(path)[0]
+                or "application/octet-stream"
+            )
+            return self.send(
+                200, path.read_bytes(), mime, cache=mime.startswith("image/")
+            )
+        if not post and url == "/health":
+            return self.send(200, {"version": VERSION})
+        if post:
+            origin = self.headers.get("Origin", "")
+            if (
+                origin and urlsplit(origin).netloc != self.headers.get("Host")
+            ) or self.headers.get("X-Devotion") != "1":
+                return self.send(
+                    403, {"error": "Refresh Project Devotion using its own address."}
+                )
+            n = int(self.headers.get("Content-Length", "0"))
+            E.require(0 < n <= 12_000_000, "Upload a file under 8 MB.")
+            d = json.loads(self.rfile.read(n))
+            E.require(isinstance(d, dict), "Expected an object.")
+            if url == "/login":
+                return self.login(d)
+        token = self.session()
+        if SESSIONS.get(token, 0) <= time.time():
+            return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/logout":
+            SESSIONS.pop(token, None)
+            return self.send(200, {}, cookie="devotion=; Path=/; Max-Age=0")
+        if not post and url.startswith("/media/"):
+            with db() as c:
+                row = c.execute(
+                    "select mime,content from media where id=?", (url[7:],)
+                ).fetchone()
+            if row:
+                return self.send(200, row[1], row[0], cache=False)
+            return self.send(404, {})
+        if (post and url != "/action") or (not post and url != "/state"):
+            return self.send(404, {})
+        with db() as c:
+            s = load(c)
+            if not post and self.headers.get("X-Revision") == str(s["revision"]):
+                return self.send(200, {"unchanged": True})
+            result = None
+            if post:
+                result = action(c, s, d)
+                save(c, s)
+            reply = {"state": view(c, s), "result": result}
+        self.send(200, reply)
+
+    def do_GET(self):
+        try:
+            self.handle_api()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            OverflowError,
+            IndexError,
+        ) as e:
+            self.send(
+                400,
+                {
+                    "error": str(e)
+                    if type(e) is ValueError
+                    else "Invalid input. Check the form."
+                },
+            )
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": "Request failed. Check the local server log."})
+
+    do_POST = do_GET
+
+
 class Server(ThreadingHTTPServer):
-    daemon_threads=True
+    daemon_threads = True
+
     def get_request(self):
-        sock,addr=super().get_request()
+        sock, addr = super().get_request()
         sock.settimeout(25)
-        return sock,addr
+        return sock, addr
+
+
 def start():
-    if LOCAL not in ("localhost","127.0.0.1") and len(os.getenv("DEVOTION_PASSWORD",""))<12:
+    if (
+        LOCAL not in ("localhost", "127.0.0.1")
+        and len(os.getenv("DEVOTION_PASSWORD", "")) < 12
+    ):
         sys.exit("Set DEVOTION_PASSWORD to at least 12 characters for LAN access.")
     init()
-    server=Server((LOCAL,PORT),Handler)
-    for clock in (True,False):threading.Thread(target=runner,args=(clock,),daemon=True).start()
-    url=f"http://127.0.0.1:{server.server_port}/"
-    print(f"Project Devotion {VERSION} on {LOCAL}:{server.server_port}",flush=True)
+    server = Server((LOCAL, PORT), Handler)
+    for clock in (True, False):
+        threading.Thread(target=runner, args=(clock,), daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
+    print(f"Project Devotion {VERSION} on {LOCAL}:{server.server_port}", flush=True)
     if not os.getenv("DEVOTION_PASSWORD"):
-        print("Local session password:",ACCESS,flush=True)
-        url+="#"+ACCESS
-    if "--open" in sys.argv and LOCAL=="127.0.0.1":webbrowser.open(url)
-    try:server.serve_forever()
-    except KeyboardInterrupt:pass
-    finally:server.server_close()
-if __name__=="__main__":start()
+        print("Local session password:", ACCESS, flush=True)
+        url += "#" + ACCESS
+    if "--open" in sys.argv and LOCAL == "127.0.0.1":
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    start()

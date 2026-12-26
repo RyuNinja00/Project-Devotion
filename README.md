@@ -1,0 +1,43 @@
+# Project Devotion 2.0.0
+
+Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
+
+## Start on Windows
+
+1. Extract the whole ZIP to a writable folder outside your downloads preview. Keep the static folder alongside app.py.
+2. Install Python 3.11 or later with SQLite if necessary. Python 3.12 is the tested version.
+3. Double-click **Start-Devotion.bat**. Leave the console open. The launcher opens the app and signs you in using a temporary local password. If your browser doesn't open, visit http://127.0.0.1:8797 and use the password printed in the console.
+4. To stop the server, press Ctrl+C in that console. Restarting it preserves your estate. Without a configured password, the local password changes each time the server starts.
+
+For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux run `sh start.sh`. The application needs no extra Python packages. Browser tests have separate optional requirements.
+
+See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
+
+## Try this first
+
+- In **Estate**, open **A lesson in timing**. Inspect the two-person library scene. Both solo reference portraits and the joint photo are bundled examples.
+- Go to **Vault** and save an arrival checkpoint.
+- In **Academy**, choose Elena, select Protocol, assign Vivian as mentor and enter “Wait for my nod before the greeting.” Give it two practice hours.
+- Advance two hours. Review the assignment, give feedback and approve it or send it back. Open **Residents → Elena → Overview** to inspect the standing instruction. In **Messages**, ask “What do you remember?”.
+- Select **Feedback** on a private reply. Choose an aspect and more or less of it. Personal notes, feedback and house-wide preferences can be reviewed under **Residents → Memory**. Chat feedback guides the selected language model. Offline, ask about feedback to inspect the last instruction.
+- In **Rooms** arrange an encounter between Jade and Claire in the garden. Choose a direction. Advance 12 hours and look under **Chronicle → Outcome**. Use **Bonds** to compare their relationship.
+- In **Studio** select Vivian, choose Elena as the second resident and preview the prompt. Check the two reference thumbnails. Connect an image server before requesting a new photograph.
+
+## What changes over time
+
+Each resident has a daily routine, mood, private journal, interests, limits, current outfit, eight trainable skills and separate bonds. You can add up to 16 residents total. Edit their routines, personality, role and goals. Add residents manually or use a JSON character card as a starting point. Check the imported fields and verify the fictional adult age before saving. Card import reads selected text fields. Image files are separate. Exported cards include character details and skill values, without private chat logs, gallery files or provider credentials.
+
+Residents practice from 7 AM through 10 PM, one assignment at a time. Independent work and mentorship can take place while you are away. Passing an assessment grants skill progress and records the lesson. Instructor selection requires greater proficiency. Suggestions use the history of approved lessons and current skill levels. Repeated choices alter what the resident proposes next. A lesson demonstration is a simulated self-assessment. The user decides whether to approve it.
+
+Private conversations can use pinned information, recent exchanges, relevant standing instructions, journals and feedback. Group conversations involve up to four responders in the current shared room. The model receives public profiles and dialogue each responder was present for. In scripted mode, replies cover selected topics and character-specific lines. Connect a chat model for open-ended adult roleplay. The app adapts saved context and statistics. It does not train new model weights.
+
+All residents start with romance between residents turned off. Opt in separately on both profiles. Relationships can then develop through encounters when trust and warmth are high enough. Select **Immersive** to hide journals and unseen events, **Observer** for the full log or **Administrator** for the state inspector. These are storytelling views of one user's save, not independent accounts.
+
+## Control and privacy
+
+- The default clock is manual. Use house settings for real time or accelerated schedules. The server updates on whole estate hours. After downtime it catches up at most 48 estate hours. Background model calls and daily photographs default off. On accelerated time, several estate days can pass in one real day.
+- **Stop** or sending the exact word **red**, **stop** or **safeword** halts the simulation, switches the clock to manual and cancels local work. Resume explicitly. A request already accepted by an external server may finish there and incur a charge even though its output is discarded here.
+- The app includes adult fictional power-exchange themes. The model receives the limits you enter. Prompt instructions cannot guarantee a model's behavior. Photo Studio is for non-explicit, clothed fictional adults aged 21 or older. The app sends photo descriptions and selected reference files to the configured image engine. Review the provider and its own controls before enabling automated work.
+- **Rehearsal** is a visual timing preview with optional 30-second .funscript export for inspection. It has no hardware, Bluetooth or connection-key access. Existing Handy Adaptive and Marinara installations remain independent.
+- Working state, generated images and provider keys live in the local SQLite file. Keep it private. It is not encrypted by the application. Protect backups, provider logs and the machine hosting the server. Only bundled art and client scripts are public to someone who can reach the server. Uploaded and generated media require sign-in.
+- The activity feed retains the latest 300 events. Each conversation keeps 150 messages. Journals keep 40 entries, personal feedback keeps 40 examples, and active standing instructions keep 80. Pin important facts. Gallery removal does not erase media bytes from backups, older checkpoints or the local media table.
