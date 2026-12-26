@@ -28,6 +28,15 @@ class Model(BaseHTTPRequestHandler):
     def do_GET(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         self.server.log.append((self.path, body))
+        if getattr(self.server, "decline", None):
+            status = self.server.decline
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(
+                b'{"error":{"code":"content_policy_violation","message":"PRIVATE_SERVER_DATA"}}'
+            )
+            return
         value = {}
         if self.path.endswith("/chat/completions"):
             value = {
@@ -348,13 +357,133 @@ class Models(Base):
     def test_off_studio(self):
         with self.assertRaises(ValueError):
             self.do("render", id="vivian")
-        self.provider()
-        self.do("profile", id="jade", look="topless photo")
+        self.assertFalse(V.pending(self.s))
+
+    def test_adult_and_permission_checks(self):
+        with self.assertRaisesRegex(ValueError, "may use"):
+            self.do(
+                "upload",
+                id="elena",
+                data=base64.b64encode(RAW).decode(),
+                confirmed=False,
+            )
+        self.do("profile", id="jade", look="underage")
+        with self.assertRaisesRegex(ValueError, "fictional adults"):
+            self.do("preview", id="elena", partner="jade")
         with self.assertRaises(ValueError):
-            self.do("render", id="jade")
+            self.do("profile", id="jade", age=19)
+        self.assertFalse(V.pending(self.s))
+
+    def test_style_and_feedback_survive_preview(self):
+        self.do("profile", id="jade", look="Deep brown eyes and transparent glasses")
+        self.do(
+            "outfit",
+            id="jade",
+            name="Lace",
+            text="Vintage lingerie and a satin robe",
+            notes="Sheer cuffs",
+        )
+        self.do(
+            "photo",
+            id="jade",
+            photo=self.person("jade")["refs"][0],
+            op="rate",
+            rating=1,
+            feedback="Nude lipstick",
+        )
+        self.do("memory", id="jade", text="PRIVATE MEMORY")
+        planned = self.do("preview", id="jade")
+        for part in [
+            "transparent glasses",
+            "Vintage lingerie",
+            "Sheer cuffs",
+            "Nude lipstick",
+        ]:
+            self.assertIn(part, planned["prompt"])
+        self.assertNotIn("PRIVATE MEMORY", planned["prompt"])
+        self.assertNotRegex(
+            planned["prompt"].lower(), r"fully (dressed|clothed)|non-explicit|no nudity"
+        )
+        self.assertFalse(V.pending(self.s))
+
+    def test_wardrobe_switch_excludes_only_wardrobe(self):
+        outfit_ref = self.do(
+            "upload", id="elena", data=base64.b64encode(RAW).decode(), confirmed=True
+        )
+        self.do(
+            "outfit",
+            id="elena",
+            name="Dusk",
+            text="Copper velvet",
+            notes="Silver buttons",
+            ref=outfit_ref,
+        )
+        chosen = self.do("preview", id="elena")
+        self.assertEqual(len(chosen["refs"]), 2)
+        self.assertIn("Copper velvet", chosen["prompt"])
+        for partner in ["", "jade"]:
+            planned = self.do("preview", id="elena", partner=partner, wardrobe=False)
+            self.assertEqual(planned["outfits"], [])
+            self.assertEqual(
+                planned["refs"],
+                ["/static/elena.png"] + (["/static/jade.png"] if partner else []),
+            )
+            self.assertNotRegex(
+                planned["prompt"],
+                "Copper velvet|Silver buttons|Wardrobe:|clothing reference",
+            )
+        self.assertIn("Copper velvet", self.do("preview", id="elena")["prompt"])
+        with self.assertRaises(ValueError):
+            self.do("preview", id="elena", wardrobe="false")
+
+    def test_daily_photo_uses_same_plan(self):
+        self.provider()
+        self.do("outfit", id="elena", name="Linen", text="Sheer shoulder panels")
+        with app.db() as c:
+            s = app.load(c)
+            s.update(photoDay=-1, photoAuto=True, background=False)
+            scene = dict(private=False, who=["elena", "jade"], room="Garden")
+            with patch.object(S, "advance", return_value=[scene]):
+                V.simmer(c, s, 1)
+            job = V.pending(s)[0]["payload"]
+            plan = V.photo_action(
+                c,
+                s,
+                "preview",
+                dict(
+                    id="elena",
+                    partner="jade",
+                    room="Garden",
+                    pose="Relaxed candid photograph",
+                ),
+            )
+            for key in ("prompt", "negative", "refs", "outfits"):
+                self.assertEqual(job[key], plan[key])
+            self.assertIn("Sheer shoulder panels", job["prompt"])
+
+    def test_provider_decline_is_redacted_and_no_fallback(self):
+        self.provider("OpenAI-compatible")
+        for status in (400, 200):
+            self.mock.decline = status
+            self.mock.log.clear()
+            self.do("render", id="elena", fresh=True)
+            self.assertTrue(app.run_job())
+            self.reload()
+            failure = self.s["jobs"][0]
+            self.assertEqual(failure["status"], "Failed")
+            self.assertIn("content policy", failure["error"])
+            self.assertNotIn("PRIVATE_SERVER_DATA", json.dumps(self.reload()))
+            self.assertFalse(app.run_job())
+            self.assertEqual([url for url, _ in self.mock.log], ["/images/generations"])
+        self.mock.decline = None
+        self.do("outfit", id="elena", name="Change", text="Amber jacket")
+        self.do("retry", job=failure["id"])
+        self.assertTrue(app.run_job())
+        self.assertEqual(self.mock.log[0][1], self.mock.log[-1][1])
 
     def test_comfy(self):
         self.provider()
+        preview = self.do("preview", id="elena", partner="jade")
         self.do("render", id="elena", partner="jade")
         app.run_job()
         self.reload()
@@ -364,6 +493,12 @@ class Models(Base):
         self.assertEqual(self.person()["photos"][1]["id"], self.person()["refs"][0])
         self.assertEqual(len([v for k, v in self.mock.log if k == "/upload/image"]), 2)
         g = json.loads(dict(self.mock.log)["/prompt"])["prompt"]
+        self.assertEqual(g["4"]["inputs"]["text"], preview["prompt"])
+        self.assertEqual(g["5"]["inputs"]["text"], preview["negative"])
+        self.assertNotRegex(
+            preview["negative"].lower(), "nudity|bare chest|sexual content"
+        )
+        self.assertEqual(x["meta"]["negative"], preview["negative"])
         self.assertEqual(
             len([n for n in g.values() if n["class_type"] == "ReferenceLatent"]), 4
         )
@@ -372,12 +507,21 @@ class Models(Base):
 
     def test_compatible(self):
         self.provider("OpenAI-compatible")
+        self.do("outfit", id="claire", name="Winter", text="Sheer silver scarf")
         for fresh, path in [(True, "/images/generations"), (False, "/images/edits")]:
+            preview = self.do("preview", id="claire", fresh=fresh)
             self.do("render", id="claire", fresh=fresh)
             app.run_job()
             self.reload()
             self.assertEqual(self.s["jobs"][0]["status"], "Complete")
             self.assertEqual(self.mock.log[-1][0], path)
+            body = self.mock.log[-1][1]
+            self.assertEqual(preview["negative"], "")
+            if fresh:
+                self.assertEqual(json.loads(body)["prompt"], preview["prompt"])
+            else:
+                self.assertIn(preview["prompt"].encode(), body)
+            self.assertIn("Sheer silver scarf", preview["prompt"])
 
     def test_queue_and_wardrobe_snapshot(self):
         self.provider()

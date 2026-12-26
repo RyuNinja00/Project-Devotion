@@ -243,7 +243,7 @@ function outfit(id) {
   const o = P().outfits.find((x) => x.id === id) || {};
   openBox(
     "Wardrobe",
-    `<form id="outfit"><input type="hidden" name="item" value="${id}">${input("Name", "name", o.name, "text", "required maxlength=64")}${area("Clothing, fabric and accessories", "text", o.text, 400, "required")}${area("Corrections to remember", "notes", o.notes, 240)}${select(
+    `<form id="outfit"><input type="hidden" name="item" value="${id}">${input("Name", "name", o.name, "text", "required maxlength=64")}${area("Styling and accessories", "text", o.text, 400, "required")}${area("Corrections to remember", "notes", o.notes, 240)}${select(
       "Outfit photo",
       "ref",
       [
@@ -255,6 +255,9 @@ function outfit(id) {
       o.ref,
     )}${submit("Save & wear")}</form>`,
   );
+}
+function negativePrompt(text) {
+  return text ? meta("ComfyUI negative prompt") + notes(text) : "";
 }
 function studio() {
   const r = P(),
@@ -279,9 +282,10 @@ function studio() {
               `<form id="camera">
  ${select("Composition", "pose", s.poses, s.poses[0])}${select("Location", "room", Object.keys(s.rooms), r.room)}
  ${select("Second resident", "partner", [["", "Solo"], ...names().filter(([i]) => i !== who)], "")}
- ${tiny("Wearing · " + r.outfits[r.wear].name)}
+ ${tiny("Saved outfit · " + r.outfits[r.wear].name)}
+ ${check("Include saved wardrobe for this shot", "wardrobe", true)}
  ${check("Try a new face from the written profile only", "fresh")}
- ${tiny("Photorealistic, fully dressed adult portraits. Only visual descriptions and selected photos go to your image server.")}
+ ${tiny("Your image provider applies its content rules. Only visual descriptions and selected references are sent.")}
  <div class="row wraprow">${B("Preview prompt", "preview")}${s.config.image_mode === "Off" ? B("Set up images", "nav", "Settings", "gold") : submit("Generate photograph")}</div></form>`,
               badge(s.config.image_mode),
             )}
@@ -322,7 +326,7 @@ function photo(id) {
           )}${input("Visual detail to preserve or avoid", "feedback", p.feedback, "text", "maxlength=240")}${submit("Save feedback")}</form>`
         : "") +
       (p.prompt
-        ? `<details><summary>Generation details</summary>${notes(p.prompt)}${tiny(p.meta.engine + " · " + p.meta.model + " · " + p.meta.refs.length + " references")}</details>`
+        ? `<details><summary>Generation details</summary>${notes(p.prompt)}${negativePrompt(p.meta.negative)}${tiny(p.meta.engine + " · " + p.meta.model + " · " + p.meta.refs.length + " references")}</details>`
         : "") +
       (!r.refs.includes(id)
         ? B("Remove from gallery", "delete", id, "flat danger")

@@ -25,7 +25,7 @@ HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}

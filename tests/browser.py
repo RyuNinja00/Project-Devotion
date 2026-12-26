@@ -232,7 +232,7 @@ with sync_playwright() as pw:
         click("profileTab", "Wardrobe")
         click("editOutfit")
         p.fill("#outfit [name=name]", "Autumn")
-        p.fill("#outfit textarea[name=text]", "Copper wool coat")
+        p.fill("#outfit textarea[name=text]", "Copper wool coat with sheer sleeves")
         submit("outfit")
         text("Autumn")
         nav("Messages")
@@ -264,6 +264,8 @@ with sync_playwright() as pw:
         text("Before portraits")
         nav("Studio")
         click("upload")
+        assert "permission" in p.locator("#upload").inner_text()
+        assert "fully dressed" not in p.locator("#upload").inner_text()
         p.set_input_files("#upload input[type=file]", str(app.STATIC / "elena.png"))
         p.check("#upload input[type=checkbox]")
         submit("upload")
@@ -283,11 +285,26 @@ with sync_playwright() as pw:
         nav("Studio")
         click("preview")
         text("Photograph preview")
+        preview = p.locator("dialog").inner_text().lower()
+        assert "copper wool coat with sheer sleeves" in preview
+        assert "comfyui negative prompt" in preview
+        assert "fully dressed" not in preview
         click("close")
         p.select_option("#camera [name=partner]", "jade")
+        p.uncheck("#camera [name=wardrobe]")
+        click("preview")
+        text("Photograph preview")
+        preview = p.locator("dialog").inner_text().lower()
+        assert "wardrobe:" not in preview and "copper wool" not in preview
+        assert p.locator("dialog .references img").count() == 2
+        click("close")
         submit("camera")
         p.get_by_text("Complete", exact=True).first.wait_for(timeout=10000)
         assert p.evaluate("P().photos[0].meta.ids.join()") == "elena,jade"
+        assert p.evaluate("P().photos[0].meta.outfits.length") == 0
+        assert p.evaluate("P().photos[0].meta.negative").lower() in preview
+        click("studioTab", "Camera")
+        assert p.is_checked("#camera [name=wardrobe]")
         nav("Messages")
         p.fill("#message", "How are you?")
         p.press("#message", "Enter")

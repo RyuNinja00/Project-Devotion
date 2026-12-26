@@ -35,6 +35,34 @@ POSES = [
     "Walking among roses",
     "Rehearsing a greeting",
 ]
+COMFY_NEGATIVE = (
+    "minors, extra people, double faces, malformed anatomy, warped hands, "
+    "CGI, illustration, lettering"
+)
+
+
+def check_image_response(response, status=None):
+    """Report a provider decision without copying its response or any credentials."""
+    if not isinstance(response, dict) or not response.get("error"):
+        return
+    error = response["error"]
+    if isinstance(error, dict):
+        for key in ("type", "code"):
+            if str(error.get(key, "")).casefold() in {
+                "content_policy_violation",
+                "content_filter",
+                "moderation_blocked",
+                "safety_violation",
+            }:
+                prefix = f"HTTP {status}. " if status else ""
+                raise ValueError(
+                    prefix
+                    + "Your image provider declined this request under its content policy."
+                ) from None
+    if not status:
+        raise ValueError(
+            "Your image provider reported an error. Check its logs for details."
+        )
 
 
 def validate_url(url):
@@ -92,6 +120,13 @@ def request(base, path, key="", data=None, binary=False, timeout=120):
             require(len(raw) <= 28_000_000, "Response exceeds the 28 MB limit.")
             return raw if binary else json.loads(raw)
     except urllib.error.HTTPError as e:
+        with e:
+            if path in ("/images/generations", "/images/edits", "/prompt"):
+                try:
+                    response = json.loads(e.read(65536))
+                except (ValueError, OSError):
+                    response = None
+                check_image_response(response, e.code)
         raise ValueError(
             f"Provider returned HTTP {e.code}. Check model, endpoint, credentials and request support."
         ) from None
@@ -194,17 +229,17 @@ def mime(raw):
     raise ValueError("Only PNG, JPEG and WebP images are accepted.")
 
 
-def clean(txt):
-    # Visual descriptions only. Chats, intimate interests, private notes and lesson prompts never enter the studio.
+def visual_text(txt):
+    # Keep the fictional-adult boundary independent of provider-specific styling.
     require(
         not re.search(
-            r"\b(nude|nudity|naked|topless|undress\w*|bottomless|transparent|see.through|sheer|porn\w*|nsfw|lingerie|unclothed|bare.breast\w*|nipples?|genitals?|child\w*|underage|minor|teen\w*|schoolgirl|loli|sex\w*|explicit|breasts?|penis|vagina)\b",
+            r"\b(child\w*|underage|minors?|teen\w*|schoolgirl|loli)\b",
             txt,
             re.IGNORECASE,
         ),
-        "Studio portraits require fully dressed fictional adults and non-explicit visual descriptions.",
+        "Studio is for fictional adults aged 21 or older.",
     )
-    return txt.replace("\n", " ")[:800]
+    return " ".join(txt.splitlines())[:800]
 
 
 def plan(s, c, d):
@@ -218,6 +253,8 @@ def plan(s, c, d):
     room = enum(d.get("room", a["room"]), ROOMS)
     pose = enum(d.get("pose", POSES[0]), POSES)
     inline = d.get("fresh") is True
+    wardrobe = d.get("wardrobe", True)
+    require(type(wardrobe) is bool, "Choose whether to include the saved wardrobe.")
     refs = []
     phrases = []
     ids = []
@@ -228,10 +265,15 @@ def plan(s, c, d):
             "Pairs need a primary reference for each person and a two-image editor.",
         )
     for index, r in enumerate(subjects):
-        outfit = r["outfits"][r["wear"]]
-        ids.append(outfit["id"])
+        age = number(r["age"], 21, 99)
+        outfit = r["outfits"][r["wear"]] if wardrobe else None
         pos = ["Left", "Right"][index] if b else "Only subject"
-        phrase = f"{pos}: fictional adult woman aged {r['age']}. {clean(r['look'])}. Fully dressed in {clean(outfit['text'])}. {clean(outfit['notes'])}"
+        phrase = f"{pos}: fictional adult woman aged {age}. {visual_text(r['look'])}."
+        if outfit:
+            ids.append(outfit["id"])
+            phrase += f" Wardrobe: {visual_text(outfit['text'])}."
+            if outfit["notes"]:
+                phrase += " " + visual_text(outfit["notes"])
         if not inline:
             for key in r["refs"][: 1 if b else c["refs"]]:
                 photo = find(r["photos"], key)
@@ -239,7 +281,13 @@ def plan(s, c, d):
                 phrase += (
                     f" Image {len(refs)} fixes her face, hair, build and proportions."
                 )
-            if not b and outfit["ref"] and r["refs"] and len(refs) < c["refs"]:
+            if (
+                not b
+                and outfit
+                and outfit["ref"]
+                and r["refs"]
+                and len(refs) < c["refs"]
+            ):
                 src = find(r["photos"], outfit["ref"])["src"]
                 if src not in refs:
                     refs.append(src)
@@ -247,7 +295,7 @@ def plan(s, c, d):
             for x in [x for x in r["photos"] if x["feedback"] and x["rating"]][:3]:
                 phrase += (
                     (" Preserve: " if x["rating"] > 0 else " Avoid: ")
-                    + clean(x["feedback"])
+                    + visual_text(x["feedback"])
                     + "."
                 )
         phrases.append(phrase)
@@ -259,10 +307,11 @@ def plan(s, c, d):
         + room.lower()
         + ". "
         + " ".join(phrases)
-        + " Natural light and real skin texture. Preserve each identity. Fully clothed adults only. Non-explicit, no nudity, no text or watermarks."
+        + " Natural light and real skin texture. Preserve each identity. No text or watermarks."
     )
     return dict(
         prompt=prompt,
+        negative=COMFY_NEGATIVE if c["image_mode"] == "ComfyUI" else "",
         refs=refs,
         ids=[x["id"] for x in subjects],
         outfits=ids,
@@ -274,7 +323,7 @@ def plan(s, c, d):
     )
 
 
-def graph(c, prompt, paths, seed, duo=False):
+def graph(c, prompt, paths, seed, duo=False, negative=COMFY_NEGATIVE):
     g = {}
 
     def node(k, t, **args):
@@ -289,7 +338,7 @@ def graph(c, prompt, paths, seed, duo=False):
         5,
         "CLIPTextEncode",
         clip=clip,
-        text="nudity, bare chest, sexual content, minors, extra people, double faces, malformed anatomy, warped hands, CGI, illustration, lettering",
+        text=negative,
     )
     for idx, path in enumerate(paths):
         n = 20 + idx * 5
@@ -349,6 +398,7 @@ def render(c, p, files):
             resp = request(url, "/images/edits", key, body, timeout=360)
         else:
             resp = request(url, "/images/generations", key, args, timeout=360)
+        check_image_response(resp)
         item = resp["data"][0]
         require(
             item.get("b64_json"),
@@ -364,8 +414,17 @@ def render(c, p, files):
             multipart({"subfolder": "devotion"}, [("image", mt, raw)]),
         )
         paths.append("/".join(filter(None, [row.get("subfolder"), row["name"]])))
-    g = graph(c, p["prompt"], paths, p["seed"], len(p["ids"]) > 1)
-    pid = request(url, "/prompt", key, {"prompt": g})["prompt_id"]
+    g = graph(
+        c,
+        p["prompt"],
+        paths,
+        p["seed"],
+        len(p["ids"]) > 1,
+        p.get("negative", COMFY_NEGATIVE),
+    )
+    resp = request(url, "/prompt", key, {"prompt": g})
+    check_image_response(resp)
+    pid = resp["prompt_id"]
     for _ in range(300):
         hist = request(
             url, "/history/" + urllib.parse.quote(pid, safe=""), key, timeout=30

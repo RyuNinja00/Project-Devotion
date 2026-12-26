@@ -1,4 +1,4 @@
-# Version 2.1.0 test notes
+# Version 2.1.1 test notes
 
 The local version 1 milestone established the estate, server, assignment and approval flow, SQLite save and reload. Version 2 adds social events, memories, background time, group and private dialogue, a photo studio with likeness controls, feedback, saved branches, deployment and browser tests.
 
@@ -10,7 +10,7 @@ From the extracted directory use Python 3.11 or newer.
 python -m unittest discover -s tests -v
 ```
 
-The 57 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
+The 62 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
 
 The device tests use an in-process Handy service double. They check the REST envelope, read-only preflight, firmware and capability gates, stroke and speed limits, initiating-tab ownership, single-use permits, lost Play replies, quota handling, buffering, starvation, missing heartbeats during blocked requests, urgent and final stops, unconfirmed stop handling and estate safewords.
 
@@ -32,5 +32,5 @@ The browser test starts a disposable server and provider fixture, checks navigat
 - Photo and dialogue protocols were exercised with fixtures. No live model host, paid service or local GPU was connected. Confirm quality, queue time, reference strength and GPU memory locally.
 - Windows batch and Docker Compose launchers are included. A Windows host and a Docker daemon were unavailable for execution. Run the hosting checks on your target system before moving a permanent estate.
 - No physical device or live Handy service was used. Check hardware operation separately using the [unloaded test procedure](HANDY.md). The sample imports use trainer-compatible data, without a private library or profile.
-- The studio's prompts target fully clothed adult photographs. Devotion does not include a separate image classifier for arbitrary provider results.
+- Studio tests compare the preview against local mock requests for both image APIs. They cover saved styling, optional wardrobe references, visual feedback, daily photos, adult checks, provider declines and retries. No live moderation service or image classifier was tested.
 - A simulation tick can create a short scripted encounter. Optional background dialogue rewrites the most recent new encounter during an idle tick. Each automatic advance or manual time jump considers the latest encounter for a photo, with a ceiling of one automatic request per estate day. This is an event-driven simulation, not continuously running independent model processes.

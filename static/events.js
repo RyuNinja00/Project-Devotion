@@ -372,7 +372,7 @@ document.addEventListener("click", async (e) => {
     if (op === "upload") {
       openBox(
         "Import for " + h(P().name),
-        `<form id="upload">${input("Solo PNG, JPEG or WebP · up to 8 MB", "file", "", "file", 'accept="image/png,image/jpeg,image/webp" required')}${check("This is a fully dressed fictional adult I may use.", "confirmed")}${submit("Import portrait")}</form>`,
+        `<form id="upload">${input("Solo PNG, JPEG or WebP · up to 8 MB", "file", "", "file", 'accept="image/png,image/jpeg,image/webp" required')}${check("This image depicts a fictional adult aged 21 or older, and I have permission to use it.", "confirmed")}${submit("Import portrait")}</form>`,
       );
       return;
     }
@@ -402,6 +402,7 @@ document.addEventListener("click", async (e) => {
       openBox(
         "Photograph preview",
         notes(p.prompt) +
+          negativePrompt(p.negative) +
           meta(p.refs.length + " reference images") +
           `<div class="references">${p.refs.map((src) => image({ src })).join("")}</div>`,
       );

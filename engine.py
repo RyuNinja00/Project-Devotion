@@ -124,7 +124,7 @@ def photo_action(c, s, act, d):
     if act == "upload":
         require(
             d.get("confirmed") is True,
-            "Confirm that this is a clothed fictional adult.",
+            "Confirm the subject is a fictional adult aged 21 or older and that you may use the image.",
         )
         try:
             raw = base64.b64decode(

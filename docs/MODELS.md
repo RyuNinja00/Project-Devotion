@@ -11,6 +11,14 @@ The server posts to /chat/completions. The app sends a character record plus a l
 
 Only select a provider you trust with the transmitted context. Provider credentials are sent as Bearer tokens. Changing a provider URL clears its stored key unless you supply a replacement. The app does not follow HTTP redirects to a different endpoint.
 
+## Studio and provider decisions
+
+Studio uses your selected image provider for decisions about clothing and explicitness. It adds no dress code or explicitness instructions to new requests. The app still requires fictional adults aged 21 or older, checks age-related terms in visual descriptions and requires permission for uploaded portraits. It validates file type and size. It does not inspect image pixels for content or guarantee that a provider has moderation enabled.
+
+**Include saved wardrobe for this shot** starts on. Clear it to omit the saved outfit description, its notes and its separate reference photo for all subjects in the composition. This leaves the saved outfit unchanged. Profile details, likeness feedback and identity photos can still show or describe clothing. Use **Preview prompt** to inspect the exact positive prompt and selected references. ComfyUI previews also show the negative prompt used by the workflow.
+
+New daily photos use the same prompt builder with each resident’s saved wardrobe. Daily photos remain optional. Existing jobs keep their original prompt and references, including on a manual retry. Compose a new shot to use the current template. The queue identifies recognized policy rejections without displaying raw error responses. The provider may report other errors with a generic status. Devotion does not automatically rewrite or resubmit a declined request.
+
 ## Photographic continuity
 
 Each resident has a separate gallery. Open a solo photo and choose **Set primary** to make it the identity anchor. Add up to two further angles with **Add angle**. A primary stays fixed until you explicitly choose a replacement. A first successful solo image can initialize an empty identity. **Try a new face** makes a one-off image from the written description. Use Set primary only after review.

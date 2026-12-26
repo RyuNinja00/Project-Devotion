@@ -1,4 +1,4 @@
-# Project Devotion 2.1.0
+# Project Devotion 2.1.1
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
 
@@ -13,9 +13,13 @@ For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux ru
 
 See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
 
-## Upgrading from 2.0
+## Upgrading from 2.0 or 2.1.0
 
-Run `python backup.py` from the old folder and stop the old server. Extract 2.1 to a separate directory. Copy your old data folder to the new directory or keep the same DEVOTION_DATA location. For Compose keep the same project name, .env settings and data volume. Run only one instance. Your residents, conversations, photos, tempo and checkpoints use the same database format. No device session is stored or restored.
+Run `python backup.py` from the old folder and stop the old server. Extract 2.1.1 to a separate directory. Copy your old data folder to the new directory or keep the same DEVOTION_DATA location. For Compose keep the same project name, .env settings and data volume. Run only one instance. Your residents, conversations, photos, tempo and checkpoints use the same database format. No device session is stored or restored.
+
+### Studio in 2.1.1
+
+Studio leaves clothing and explicitness decisions to the configured image provider. Use **Include saved wardrobe for this shot** to control whether the saved styling is part of a manual request. The setting starts on for each new composition. If you enabled daily photos, review your provider settings and wardrobe descriptions before running the clock. Existing queued or failed photos retain their original prompt. Create a new shot to use the updated template.
 
 ## Try this first
 
@@ -43,7 +47,7 @@ All residents start with romance between residents turned off. Opt in separately
 
 - The default clock is manual. Use house settings for real time or accelerated schedules. The server updates on whole estate hours. After downtime it catches up at most 48 estate hours. Background model calls and daily photographs default off. On accelerated time, several estate days can pass in one real day.
 - **Stop** or sending the exact word **red**, **stop** or **safeword** halts the simulation, switches the clock to manual and cancels local work. Resume explicitly. A request already accepted by an external server may finish there and incur a charge even though its output is discarded here.
-- The app includes adult fictional power-exchange themes. The model receives the limits you enter. Prompt instructions cannot guarantee a model's behavior. Photo Studio is for non-explicit, clothed fictional adults aged 21 or older. The app sends photo descriptions and selected reference files to the configured image engine. Review the provider and its own controls before enabling automated work.
+- The app includes adult fictional power-exchange themes. The model receives the limits you enter. Prompt instructions cannot guarantee a model's behavior. Photo Studio is for fictional adults aged 21 or older. Only upload references that you have permission to use. The app sends photo descriptions and selected reference files to the configured image engine. Review the provider and its own controls before enabling automated work.
 - **Handy** uses the Handy Adaptive engine for preview, .funscript export and optional direct control via Handy REST v3. Each live pass requires a manual check and start. Stop requests are best effort. Use the physical controls immediately if movement continues or the stop is unconfirmed. No model, saved scene or background process can start a pass. Read [Handy control](docs/HANDY.md) before connecting.
 - Working state, generated images and AI provider keys live in the local SQLite file. Keep it private. It is not encrypted by the application. Protect backups, provider logs and the machine hosting the server. Only bundled art and client scripts are public to someone who can reach the server. Uploaded and generated media require sign-in.
 - The activity feed retains the latest 300 events. Each conversation keeps 150 messages. Journals keep 40 entries, personal feedback keeps 40 examples, and active standing instructions keep 80. Pin important facts. Gallery removal does not erase media bytes from backups, older checkpoints or the local media table.
