@@ -36,7 +36,7 @@ docker compose ps -a
 docker inspect --format '{{.Config.User}} {{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}} -> /data RW={{.RW}}{{end}}{{end}}' "$(docker compose ps -aq devotion)"
 ```
 
-An earlier Unraid template used `/mnt/user/appdata/project-devotion`. Check the actual mount for `estate.sqlite3` and related files before switching folders. If a save exists, preserve it and [back it up](#backups). Switching to an empty directory starts a fresh estate. Avoid recursive permission changes or deleting volumes.
+An earlier Unraid template used `/mnt/user/appdata/project-devotion`. Check the actual mount for `estate.sqlite3` and related files before switching folders. If a save exists, preserve it and [back it up](#backups). Switching to an empty directory starts a fresh estate. For upgrades, use the [mount identity and existing-estate checks](../INSTALL.md#docker-upgrade-preflight). Avoid recursive permission changes or deleting volumes.
 
 For a **fresh installation only**, if the intended data directory already exists and is empty, give that directory to the user and group configured in `.env`. The example below uses `99:100`. Check that the path is a dedicated directory before proceeding.
 
@@ -75,6 +75,6 @@ Python reads environment variables from its process. The .env file is for Compos
 
 Use **Vault** to branch your current story. Restore makes a safety checkpoint first. If all 24 slots are full, remove one before restoring. Provider credentials are shared across checkpoints. Restore returns the estate to manual time with automatic provider jobs disabled.
 
-For a full database backup run `python backup.py` alongside app.py, or `docker compose exec devotion python backup.py`. The backup uses SQLite's backup API and verifies its integrity. Backups live under data/backups or /data/backups. Copy a backup to separate private storage for disaster recovery.
+For a full database backup run `python backup.py` alongside app.py, or `docker compose exec devotion python backup.py`. The backup uses SQLite's backup API and verifies its integrity before atomically publishing a final .sqlite3 file without overwriting another backup. The backup folder must support hard links (including typical Linux local filesystems and NTFS); choose a compatible local destination if not. An interrupted process may leave a hidden .devotion-backup- work directory, not a verified backup; remove stale work directories only after ensuring no backup is running. Backups live under data/backups or /data/backups. Copy a backup to separate private storage for disaster recovery.
 
 To recover, stop the app completely, keep the old database folder intact elsewhere, create an empty writable data folder, and copy one verified backup there as estate.sqlite3. Restart with that folder. Pending jobs in a full database backup may resume. In-progress jobs are marked failed for manual review to avoid resubmitting them automatically. Remove configured keys before sharing any data. The ZIP contains no user data.

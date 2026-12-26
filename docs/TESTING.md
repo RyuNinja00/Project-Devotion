@@ -123,3 +123,18 @@ Based on the storage preflight candidate at `62c18f3`, two regressions reproduce
 Run `python3 -m unittest discover -s tests -p test_invitations.py -k clock -v` for the clock-specific checks.
 
 Verified 2026-12-26 on Linux/Python 3.12.16: all 167 Python tests passed, both 14-day simulations retained their baseline counts, the companion ZIP matched source, and P3/P4/P5 upgrade/restart/checkpoint recovery checks passed. Real Unraid clock corrections and a live Marinara instance were not exercised.
+
+
+## Upgrade and backup protection follow-up
+
+Three failures were reproduced against the clock-recovery baseline: upgrade preflight erroneously passed an empty writable directory; failed backup copy and integrity-check errors left seemingly usable final .sqlite3 files. The new upgrade-only probe preserves the fresh-install path, refuses missing/empty files and does not alter the existing synthetic file. The read-only mount checker tests captured-shape Compose JSON and Docker inspect fixtures, checks both named and bind mounts, rejects mismatches/read-only/ambiguous mounts, and supports deliberate staged bind copies. Backup tests inject partial copy and integrity errors, force a name collision, and verify a successful copy's contents and prior-file preservation. Test commands:
+
+```sh
+python3 -m unittest discover -s tests -p test_storage_preflight.py -v
+python3 -m unittest discover -s tests -p test_upgrade_mount.py -v
+python3 -m unittest discover -s tests -p test_backup_publication.py -v
+```
+
+No real Docker daemon, Unraid volume, provider, live data or hardware was used. Docker command responses are test doubles; use the documented host-side preflight on the actual deployment before replacing a container. Hard-link publication was exercised on the local Linux filesystem, not on every supported backup filesystem.
+
+Verified 2026-12-26 on Linux/Python 3.12.16: all 180 Python tests passed (13 additional tests over the clock candidate), companion ZIP matched source, both 14-day synthetic simulations retained baseline counts, and P3/P4/P5 database upgrade/restart/checkpoint recovery passed.

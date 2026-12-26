@@ -491,7 +491,7 @@ class Server(ThreadingHTTPServer):
         return sock, addr
 
 
-def check_storage():
+def check_storage(expect_existing=False):
     """Probe the configured folder with a disposable SQLite transaction.
 
     Do not create a new estate, run migrations, inspect existing contents, or
@@ -500,6 +500,8 @@ def check_storage():
     if not DATA.is_dir():
         raise NotADirectoryError("Data directory does not exist or is not a directory.")
     database = DATA / "estate.sqlite3"
+    if expect_existing and (not database.is_file() or database.stat().st_size == 0):
+        raise OSError("Expected existing estate.sqlite3 is missing, empty or not a file. Check the upgrade volume or verified backup copy.")
     if database.exists() or database.is_symlink():
         if not database.is_file():
             raise OSError("estate.sqlite3 is not a regular file.")
@@ -525,12 +527,16 @@ def storage_error(error):
 
 
 def start():
+    expect_existing = "--expect-existing" in sys.argv
+    if expect_existing and "--check-storage" not in sys.argv:
+        sys.exit("--expect-existing requires --check-storage; no server was started.")
     if "--check-storage" in sys.argv:
         try:
-            check_storage()
+            check_storage(expect_existing=expect_existing)
         except (OSError, sqlite3.Error) as error:
             sys.exit(storage_error(error))
-        print(f"SQLite storage writable: {DATA}", flush=True)
+        print(f"SQLite storage writable: {DATA}" +
+              (" (existing estate file found)" if expect_existing else ""), flush=True)
         return
     if (
         LOCAL not in ("localhost", "127.0.0.1")

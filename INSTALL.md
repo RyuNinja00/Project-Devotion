@@ -93,15 +93,15 @@ Use Docker with the Compose plugin and support for local builds. The image build
 6. For hybrid mode add `DEVOTION_MARINARA_ORIGIN` to `.env` using the exact Marinara browser origin. Leave it empty for standalone operation. Start the service and check its status.
 
    ```sh
-   docker compose config --quiet
-   docker compose build devotion
+   docker compose config --quiet &&
+   docker compose build devotion &&
    docker compose run --rm --no-deps -T devotion python app.py --check-storage &&
      docker compose up -d devotion
    docker compose ps
    docker compose logs --tail 40 devotion
    ```
 
-   The preflight writes and commits a disposable SQLite database in the configured data directory, checks access to an existing estate file without changing it, then removes the probe. It does not create a new estate, run migrations, check an existing database for corruption or verify you chose the correct volume.
+   These commands are for a new installation. If upgrading, use the [upgrade-specific preflight](#docker-upgrade-preflight) instead before starting. The preflight writes and commits a disposable SQLite database in the configured data directory, checks access to an existing estate file without changing it, then removes the probe. It does not create a new estate, run migrations, check an existing database for corruption or verify you chose the correct volume.
 
 7. On a local Docker desktop, visit [http://127.0.0.1:8797/](http://127.0.0.1:8797/). On a phone or another computer use the configured private host and port or HTTPS address. Sign in with the password from `.env`. Plain HTTP does not encrypt the connection. In hybrid mode control the device only in Marinara. Standalone live controls require a secure browser context.
 8. Follow [the first launch check](#first-launch-check). To stop without deleting data, run `docker compose stop`. To restart, run `docker compose start`. Keep the same Compose project name and volume when updating. Avoid `down -v` because it removes named volumes.
@@ -143,10 +143,41 @@ Only one server should use a given estate database. Before switching versions, l
 
 2. **Stop the old server.** For a first upgrade test, keep the original folder and database untouched. Extract or clone the new release to a different location.
 3. **Use a copy.** For standalone Python, create an empty `data` directory in the new folder and copy the verified backup there under the exact name `estate.sqlite3`. Check for hidden filename extensions on Windows. If you use `DEVOTION_DATA`, point it at the new copy. For Unraid, use a new writable bind mount with the copy at its root. Preserve the original volume for rollback.
-4. **Start the new server.** It upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 5 keeps world schema 5. Prototype 6 creates a separate pairing table. Prototype 3 imports in Local mode. Prototype 4 keeps its decision preferences, current projects, history and staged choices. Existing AI saves need to enable the invitation option explicitly. No AI run starts during an upgrade. Existing conversation and image provider configuration can carry over.
+4. **Preflight, then start the new server.** For standalone Python run `python app.py --check-storage --expect-existing` (or `py -3` on Windows). For Docker follow the [upgrade-specific preflight](#docker-upgrade-preflight). A missing or empty estate file fails the check. Start only after it passes; the app upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 5 keeps world schema 5. Prototype 6 creates a separate pairing table. Prototype 3 imports in Local mode. Prototype 4 keeps its decision preferences, current projects, history and staged choices. Existing AI saves need to enable the invitation option explicitly. No AI run starts during an upgrade. Existing conversation and image provider configuration can carry over.
 5. **Keep or roll back.** Once satisfied, continue using the new location. To roll back, stop the new server and start the old build against its original data. Avoid opening an upgraded database in older code.
 
-For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on `dev/prototype-6`. Restart the launcher or run `docker compose up -d --build` with your existing volume. Do not commit your data or `.env`.
+For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on the selected P6 development branch. For standalone, rerun the upgrade preflight before restarting the launcher. For Docker, follow the preflight below with the existing volume and container preserved. Do not commit your data or `.env`.
+
+### Docker upgrade preflight
+
+Run from the **new** source folder with the intended Compose configuration and Docker project name. Before removing or recreating the old container, compare its actual mount to the planned mount. A different writable directory may contain a different estate and still pass a storage probe. A health endpoint cannot detect this.
+
+- **In-place upgrade:** run `python3 tools/check_upgrade_mount.py`. It compares the existing container's actual bind source or resolved named volume to the planned `/data` source. If the old container is in another Compose project, pass its known ID/name with `--container OLD_CONTAINER`. The old container can be stopped; do not remove it before the check. If the sources differ, stop and correct the intended configuration rather than creating a fresh estate.
+- **Intentional staged-copy upgrade (new bind path):** run `python3 tools/check_upgrade_mount.py --expect-bind /absolute/path/to/the/verified-copy`. This compares against the independently chosen destination, not the old container. Verify the copied backup and the exact destination separately; keep the old database untouched.
+
+The checker requires Python 3 and Docker Compose v2 with JSON config support on the host. It prints only the selected mount identities, never the complete Compose configuration. For a bind mount ensure the source already exists; Compose short syntax can create a path after a typo. These checks do not make a backup or inspect the database's contents. Path aliases are rejected rather than guessed.
+
+If Python is unavailable on the Docker host but `jq` is installed, you can compare the two selected mount records manually (replace `OLD_CONTAINER` with the actual old container name or ID):
+
+```sh
+docker inspect --format '{{json .Mounts}}' OLD_CONTAINER |
+  jq -r '.[] | select(.Destination == "/data") | [.Type, (if .Type == "volume" then .Name else .Source end), .RW] | @tsv'
+docker compose config --format json |
+  jq -r '. as $c | .services.devotion.volumes[] | select(.target == "/data") | [.type, (if .type == "volume" then $c.volumes[.source].name else .source end), (.read_only != true)] | @tsv'
+```
+
+Require exactly one line from each command, identical mount type and source/name, and `true` in both writable columns. For an intentional staged backup copy, compare the planned bind source to your independently selected destination instead. If a command fails or the output is missing, ambiguous or different, do not start the service.
+
+After the mount check succeeds, run the following with the old server stopped. Do not continue on a failure.
+
+```sh
+docker compose config --quiet &&
+  docker compose build devotion &&
+  docker compose run --rm --no-deps -T devotion python app.py --check-storage --expect-existing &&
+  docker compose up -d devotion
+```
+
+The upgrade check requires a nonempty, accessible estate file and performs the same disposable SQLite write probe. It is not an integrity check or a guarantee of estate identity. The separate mount check plus the verified backup are essential. Do not use `--expect-existing` for a genuine first installation.
 
 ## Troubleshooting
 

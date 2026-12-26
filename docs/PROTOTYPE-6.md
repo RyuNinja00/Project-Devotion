@@ -39,12 +39,12 @@ DEVOTION_HTTPS=0
 ```
 
 5. Prefer HTTPS for both sites. Plain HTTP exposes credentials to network observers. For an HTTPS Marinara install use a second HTTPS origin for Devotion, set `DEVOTION_HTTPS=1`, and point that private reverse proxy at the Devotion service. Preserve the original Host header including any port. Support JSON POST and OPTIONS at `/bridge` and forward the Authorization header. Do not log bodies or authorization headers. Use a dedicated hostname with no subpath. Keep both services private. The browser must reach both addresses. Docker service names only work when your browser can resolve them.
-6. In the folder containing `compose.yaml` run the following. Recreate with the same command if you change `.env`.
+6. For an existing estate or a changed data mount, use the [upgrade preflight](../INSTALL.md#docker-upgrade-preflight) before recreating the service. For a genuine first installation, run the following in the folder containing `compose.yaml`.
 
 ```sh
-docker compose config --quiet
-docker compose build devotion
-docker compose run --rm --no-deps -T devotion python -c 'import tempfile; tempfile.TemporaryDirectory(dir="/data").cleanup(); print("Data folder writable")' &&
+docker compose config --quiet &&
+docker compose build devotion &&
+docker compose run --rm --no-deps -T devotion python app.py --check-storage &&
   docker compose up -d devotion
 docker compose ps
 docker compose logs --tail 40 devotion

@@ -6,6 +6,9 @@
 
 ## Where to resume
 
+**Upgrade and backup protection follow-up (`dev/p6-upgrade-guard`).** Cumulative on `dev/p6-clock-recovery` at `549fbe9`. An upgrade could pass the write probe in an empty or different mounted directory and appear healthy with a fresh estate. The opt-in `--check-storage --expect-existing` refuses missing/empty estate files without creating or migrating anything; fresh setup remains unchanged. A separate read-only host checker compares resolved bind/named-volume identities before recreation, with an explicit staged-copy mode and manual jq guidance for Unraid hosts without Python. Both install guides now use the same SQLite probe and chain startup to success. Backup copies are verified in a private same-filesystem work directory and published atomically without overwriting any earlier backup. Copy/integrity failures and a name collision leave no apparent final backup. See [upgrade procedure](INSTALL.md#docker-upgrade-preflight) and [regressions](docs/TESTING.md#upgrade-and-backup-protection-follow-up). Live data and deployment were not touched; continue on this cumulative candidate after checking owner branch changes. Next prioritize general job recovery or provider failure handling.
+
+
 **Clock recovery follow-up (`dev/p6-clock-recovery`).** Based on `dev/p6-storage-preflight` at `62c18f3`. An Unraid or other host wall-clock correction could previously leave an accelerated estate frozen until the old timestamp returned, and could extend a pending decision's nominal three-minute grace for hours. The worker now rebases a future clock anchor without advancing simulation time and clamps an untrustworthy future grace deadline to one normal grace period. Manual and paused estates stay unchanged. The normal catch-up ceiling and cancellation checks remain unchanged. See [clock recovery tests](docs/TESTING.md#clock-recovery-follow-up). The candidate is not deployed.
 
 

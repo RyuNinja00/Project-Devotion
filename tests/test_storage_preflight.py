@@ -28,6 +28,23 @@ class StoragePreflight(unittest.TestCase):
             self.assertIn("SQLite storage writable", result.stdout)
             self.assertEqual(list(Path(folder).iterdir()), [])
 
+    def test_upgrade_requires_existing_nonempty_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            result = self.run_app(root, "--check-storage", "--expect-existing")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Expected existing estate", result.stderr)
+            self.assertEqual(list(root.iterdir()), [])
+            database = root / "estate.sqlite3"
+            database.touch()
+            result = self.run_app(root, "--check-storage", "--expect-existing")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(database.read_bytes(), b"")
+            self.assertEqual(list(root.iterdir()), [database])
+            result = self.run_app(root, "--expect-existing")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(database.read_bytes(), b"")
+
     def test_existing_database_is_unchanged(self):
         with tempfile.TemporaryDirectory() as folder:
             database = Path(folder) / "estate.sqlite3"
@@ -37,9 +54,10 @@ class StoragePreflight(unittest.TestCase):
                 connection.execute("insert into original values('keep')")
             connection.close()
             digest = hashlib.sha256(database.read_bytes()).digest()
-            result = self.run_app(folder, "--check-storage")
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(hashlib.sha256(database.read_bytes()).digest(), digest)
+            for args in (("--check-storage",), ("--check-storage", "--expect-existing")):
+                result = self.run_app(folder, *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(hashlib.sha256(database.read_bytes()).digest(), digest)
             self.assertEqual(list(Path(folder).iterdir()), [database])
 
     def test_missing_directory_is_not_created(self):
@@ -93,10 +111,11 @@ class StoragePreflight(unittest.TestCase):
             database.write_bytes(b"preserve")
             database.chmod(0o400)
             try:
-                result = self.run_app(root, "--check-storage")
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("permissions", result.stderr)
-                self.assertEqual(database.read_bytes(), b"preserve")
+                for args in (("--check-storage",), ("--check-storage", "--expect-existing")):
+                    result = self.run_app(root, *args)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("permissions", result.stderr)
+                    self.assertEqual(database.read_bytes(), b"preserve")
             finally:
                 database.chmod(0o600)
 
