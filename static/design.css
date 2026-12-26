@@ -1515,3 +1515,179 @@ a.report {
     margin-left: 0;
   }
 }
+
+/* Living house and character workshop */
+.sealcounter {
+  background: var(--gold);
+  color: #251828;
+  min-width: 21px;
+  padding: 1px 6px;
+  border-radius: 15px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.lifeBanner,
+.lifeLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.lifeBanner {
+  border: 1px solid #52403b;
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: linear-gradient(110deg, #35252b, #1e1c23 78%);
+  margin: 16px 0;
+}
+.lifeLink {
+  flex: 1;
+  background: transparent;
+  border: none;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.lifeLink span {
+  min-width: 0;
+  flex: 1;
+}
+.lifeLink strong {
+  font: 21px var(--serif);
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.lifeLink small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+.lifeSummary,
+.seedBox {
+  background: linear-gradient(110deg, #392632, #251e29 60%, #242328);
+  border: 1px solid #5c4342;
+}
+.lifeStats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.lifeStats div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 135px;
+  border-left: 1px solid #70564f;
+  padding-left: 14px;
+}
+.lifeStats b {
+  font: 32px var(--serif);
+  color: var(--gold);
+}
+.envelope {
+  border-top: 2px solid #916445;
+  background: linear-gradient(155deg, #2c2329, #1e1c23 70%);
+}
+.envelope blockquote {
+  font: 20px/1.5 var(--serif);
+  margin: 18px 0;
+  white-space: pre-wrap;
+}
+.letterArchive {
+  padding: 10px 20px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.studyPerson {
+  margin-top: 22px;
+}
+.studyPerson .line {
+  padding: 10px 4px;
+}
+.studyPerson button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+dialog:has(#person) {
+  width: min(740px, 94vw);
+}
+#person,
+#person details,
+#person .duo,
+.seedBox,
+.seedBox .row,
+#maker-reset {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#person .duo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.seedBox {
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.seedBox label {
+  flex: 1 1 230px;
+}
+.seedBox .row {
+  align-items: end;
+}
+.drives {
+  background: #17141a;
+  border-radius: 12px;
+  padding: 16px;
+}
+.drives input[type="range"] {
+  padding: 0;
+  cursor: pointer;
+}
+.drives output {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+#resetScope {
+  border-left: 2px solid var(--gold);
+  padding: 0 12px;
+}
+@media (max-width: 700px) {
+  .lifeBanner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 9px;
+  }
+  .lifeLink {
+    gap: 10px;
+    padding: 6px;
+  }
+  .lifeLink small {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  .lifeStats div {
+    flex-basis: 105px;
+    display: grid;
+    gap: 2px;
+    padding-left: 8px;
+  }
+  #person .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seedBox {
+    padding: 12px;
+  }
+  .envelope blockquote {
+    font-size: 18px;
+  }
+}

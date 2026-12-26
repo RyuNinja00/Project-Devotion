@@ -1,8 +1,16 @@
-# Project Devotion 3.0 · Prototype 2
+# Project Devotion 3.0 · Prototype 3
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
 
-## New in Prototype 2
+## New in Prototype 3
+
+Start with **House life → Advance → +24 h**. See invitations from residents, their rehearsal credits, private plans and the outcomes of meetings. Try **House life → Manual clock → 24× → Apply routine** to keep the house running with the browser closed. Leave the server running. On fresh estates the clock starts in manual mode.
+
+Open **Residents → Add resident** to draft someone locally or import a card. Use **Drafts** to finish a character later. With a conversation model configured, try **Draft from an idea**. Each profile now has independent social, practice, attention and competition settings. **Reset** offers separate personality and progress resets with a safety checkpoint.
+
+Read the [House life and character workshop guide](docs/HOUSE-LIFE.md) for a first evening, clock behavior, reset scope and controls. The Marinara companion is unchanged.
+
+## Also included from Prototype 2
 
 Go to **Rituals** for the current invitation. At the default evening start try **The velvet wager**. Gather the residents in the Billiard room and ask “What are your terms?” or convert their proposal into a lesson. Turn on a text model for open-ended conversation.
 
@@ -29,9 +37,9 @@ For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux ru
 
 See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
 
-## Testing alongside 2.x or Prototype 1
+## Testing alongside 2.x or an earlier 3.0 prototype
 
-For the first trial, use a new directory and a fresh database. For an upgrade test run `python backup.py` in your old folder and stop the old server. Copy the old data directory to the new folder, or use a separate copy of the database in a new Compose volume. Preserve the original as your rollback point. Check automatic generation settings before starting a copied estate. Use only one process per database. The new audition table and model options are added on startup or on first use. No device session is restored.
+For the first trial, use a new directory and a fresh database. For an upgrade test run `python backup.py` in your old folder and stop the old server. Copy the old data directory to the new folder, or use a separate copy of the database in a new Compose volume. Preserve the original as your rollback point. Check automatic generation settings before starting a copied estate. Use only one process per database. Startup adds the new personal settings and reset points. Your first upgraded profile is the starting point for a custom resident carried over from Prototype 2. No device session is restored.
 
 ### Studio in 2.1.1
 

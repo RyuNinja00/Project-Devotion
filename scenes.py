@@ -107,6 +107,7 @@ def pack(facts, budget):
         "role",
         "estate",
         "traits",
+        "voice",
         "goal",
         "interests",
         "skills",
@@ -115,11 +116,15 @@ def pack(facts, budget):
         "romance",
         "activity",
         "practice",
+        "initiative",
+        "independent practice",
         "outfit",
         "style balance (positive means more)",
         "proposed next lesson",
     )
     many = (
+        "requests",
+        "personal plans",
         "earned privileges",
         "confirmed lessons",
         "preferences",

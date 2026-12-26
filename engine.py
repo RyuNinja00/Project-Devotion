@@ -7,8 +7,10 @@ import random
 import time
 from pathlib import Path
 
+import characters
 import curriculum
 import lab
+import life
 import manor
 import providers as P
 import scenes
@@ -28,7 +30,6 @@ from estate import (
     lesson,
     number,
     person,
-    profile,
     require,
     review,
     stamp,
@@ -72,6 +73,9 @@ def public(c, s, version):
         "saves": saves,
         "poses": P.POSES,
     }
+    data["links"] = {
+        k: {**bond, "stage": life.stage(s, bond)} for k, bond in s["links"].items()
+    }
     data["suggestions"] = {i: S.insight(s, r) for i, r in s["people"].items()}
     data["jobs"] = [{k: v for k, v in j.items() if k != "payload"} for j in s["jobs"]]
     for shown, original in zip(data["jobs"], s["jobs"]):
@@ -92,6 +96,12 @@ def public(c, s, version):
             for i, r in s["people"].items()
         }
         data["plans"] = []
+        data["life"] = {
+            **s["life"],
+            "plans": [],
+            "tally": {"letters": s["life"]["tally"]["letters"]},
+        }
+        data["links"] = {k: {**bond, "recent": []} for k, bond in data["links"].items()}
     return data
 
 
@@ -389,8 +399,32 @@ def action(c, s, d):
             "Wait for this conversation to finish first.",
         )
         return scenes.save(s, d)
+    if act == "lifeSettings":
+        life.configure(s, d)
+        speed = number(d.get("speed"), 0, 60)
+        require(not s["paused"] or not speed, "Resume the estate first.")
+        if speed != s["speed"]:
+            s.update(speed=speed, clock=time.time())
+        return
+    if act == "readLife":
+        x = s["life"]
+        x.update(since=s["time"], tally=dict.fromkeys(x["tally"], 0))
+        return
+    if act == "draft":
+        return characters.draft(s, d)
+    if act == "resetResident":
+        i = person(s, d.get("id"))["id"]
+        mode = enum(d.get("mode"), ["mark", "progress", "full", "personality"])
+        require(d.get("confirm") is True, "Confirm the reset or new starting point.")
+        require(not pending(s), "Wait for the generation queue to finish.")
+        token = checkpoint(c, s, "Before " + mode + " · " + s["people"][i]["name"])
+        characters.reset(s, i, mode)
+        return token
     if act == "course":
-        return course(s, d)
+        result = course(s, d)
+        if d.get("remove") is True:
+            characters.remove_course(s, d["name"].strip())
+        return result
     if act == "routes":
         trial = lab.read(c)
         require(
@@ -451,7 +485,7 @@ def action(c, s, d):
                 p["model"] == cfg["image_model"] and p["engine"] == cfg["image_mode"],
                 "Model changed. Create a new shot.",
             )
-        if j["kind"] in ("reply", "dialogue"):
+        if j["kind"] in ("reply", "dialogue", "author"):
             selected = lab.routed(config(c), j["kind"] == "dialogue")
             require(
                 p.get("endpoint") == selected["text_url"]
@@ -516,7 +550,7 @@ def action(c, s, d):
     if act == "chat":
         return converse(c, s, d)
     if act == "profile":
-        i = profile(s, d)
+        i = characters.save_profile(s, d)
         S.migrate(s)
         return i
     if act == "pace":
@@ -526,6 +560,27 @@ def action(c, s, d):
         require(not s["paused"] or act != "render", "Resume the session first.")
         return photo_action(c, s, act, d)
     require(not s["paused"], "Session stopped. Resume first.")
+    if act == "authorDraft":
+        cfg = lab.routed(config(c))
+        require(
+            cfg["text_url"] and cfg["text_model"], "Connect a conversation model first."
+        )
+        require(
+            len(s["drafts"]) + sum(j["kind"] == "author" for j in pending(s)) < 32,
+            "Clear a draft slot first.",
+        )
+        return queue(
+            s,
+            "author",
+            "Character draft",
+            dict(
+                idea=field(d.get("idea"), 1400, True),
+                endpoint=cfg["text_url"],
+                model=cfg["text_model"],
+            ),
+        )
+    if act == "respond":
+        return life.respond(s, d)
     if act == "ritual":
         return manor.decide(s, d)
     if act == "advance":
@@ -566,13 +621,15 @@ def work(c, s, job):
     cfg = config(c)
     if kind == "photo":
         return cfg, [get_media(c, path) for path in p["refs"]]
-    if kind in ("reply", "dialogue"):
+    if kind in ("reply", "dialogue", "author"):
         cfg = lab.routed(cfg, kind == "dialogue")
         require(
             p.get("endpoint", cfg["text_url"]) == cfg["text_url"]
             and p.get("model", cfg["text_model"]) == cfg["text_model"],
             "Model changed. Start a new scene.",
         )
+    if kind == "author":
+        return {**cfg, "reply_cap": 1600}, characters.author_messages(p["idea"])
     if kind == "dialogue":
         e = find(s["events"], p["event"])
         facts = [S.context(s, i, True) for i in e["who"]]
@@ -602,7 +659,7 @@ def perform(job, cfg, args, active=lambda: True):
         return P.render(cfg, p, args)
     if job["kind"] == "probe":
         return P.probe(cfg, p["kind"])
-    if job["kind"] == "dialogue":
+    if job["kind"] in ("dialogue", "author"):
         return P.text(cfg, args)
     replies = []
     for messages in args:
@@ -639,6 +696,10 @@ def finish(c, s, j, result):
                 m["audience"] = p.get("audience", p["ids"])
             if getattr(t, "cut", False):
                 m["cut"] = True
+    elif kind == "author":
+        characters.accept_authored(s, result)
+        j["label"] = "Saved character draft"
+        p.pop("idea", None)
     elif kind == "probe":
         j["label"] = result
     else:

@@ -6,6 +6,7 @@ function profiles() {
       panel(
         "Personality",
         notes(r.traits) +
+          (r.voice ? meta("Voice") + notes(r.voice) : "") +
           meta("Personal ambition") +
           notes(r.goal) +
           meta("Interests") +
@@ -15,6 +16,15 @@ function profiles() {
           badge(
             r.romance ? "Open to resident romance" : "Platonic with residents",
           ),
+      ) +
+      panel(
+        "When you’re away",
+        (r.signature ? notes("“" + r.signature + "”") : "") +
+          badge(r.focus || "Adaptive practice") +
+          Object.entries(driveLabels)
+            .map(([k, n]) => metric(n, r[k]))
+            .join("") +
+          studyList(r),
       ) +
       panel(
         "Earned privileges",
@@ -59,9 +69,13 @@ function profiles() {
       panel("House preferences", memory("", s.preferences));
   if (profileTab === "Wardrobe") mid = wardrobe(r);
   return (
-    section("Residents", btn("plus", "Add resident", "new", "", "gold")) +
+    section(
+      "Residents",
+      `<div class="row wraprow">${s.lab.active ? btn("spark", "Draft from an idea", "maker-author") : ""}${B("Drafts · " + s.drafts.length, "maker-shelf")}${btn("plus", "Add resident", "new", "", "gold")}</div>`,
+    ) +
+    authorStatus() +
     pick() +
-    `<div class="columns bio"><section class="panel bioCard"><img src="${pic(r)}" class="headshot" alt="${h(r.name)}">${meta(r.role)}<h2>${h(r.name)}, ${r.age}</h2><div class="row wraprow">${badge(r.mood)}${badge(r.room)}</div>${metric("Trust", r.trust)}${btn("Messages", "Message", "chat", r.id, "full gold")}<div class="row wraprow mt">${B("Edit profile", "edit", r.id)}${B("Studio", "studio", r.id)}${B("Export card", "export", r.id)}</div></section><div>${tabs(["Overview", "Skills", "Memory", "Journal", "Wardrobe"], profileTab, "profileTab")}${mid}</div></div>`
+    `<div class="columns bio"><section class="panel bioCard"><img src="${pic(r)}" class="headshot" alt="${h(r.name)}">${meta(r.role)}<h2>${h(r.name)}, ${r.age}</h2><div class="row wraprow">${badge(r.mood)}${badge(r.room)}</div>${metric("Trust", r.trust)}${btn("Messages", "Message", "chat", r.id, "full gold")}<div class="row wraprow mt">${B("Edit profile", "edit", r.id)}${B("Studio", "studio", r.id)}${B("Export card", "export", r.id)}${B("Copy to draft", "maker-copy", r.id)}${B("Reset", "maker-reset", r.id, "flat")}</div></section><div>${tabs(["Overview", "Skills", "Memory", "Journal", "Wardrobe"], profileTab, "profileTab")}${mid}</div></div>`
   );
 }
 function line(text, op, v) {
@@ -71,31 +85,6 @@ function memory(i, items) {
   return (
     `<form class="memory"><input type="hidden" name="id" value="${i}">${area(i ? "Private detail or preference" : "What should everyone know about your preferences?", "text", "", 800, "required")}${submit("Remember")}</form>` +
     items.map((x) => line(x.text, "forget", i + "|" + x.id)).join("")
-  );
-}
-function edit(r = {}) {
-  const create = !r.id;
-  openBox(
-    create ? "Welcome a resident" : "Edit resident",
-    `<form id="person">${create ? input("Optional · import a character card JSON", "card", "", "file", 'accept=".json"') : ""}
- <div class="duo">${input("Name", "name", r.name, "text", "required maxlength=36")}${input("Adult age", "age", r.age ?? "", "number", "required min=21 max=99")}</div>
- ${input("House role", "role", r.role || "Resident", "text", "required maxlength=64")}
- ${area("Personality, voice and background", "traits", r.traits, 3000, "required")}${area("Personal goal", "goal", r.goal, 500)}
- ${area("Physical description for photos", "look", r.look, 800, "required")}
- ${create ? input("Arrival outfit", "outfit", "A tailored charcoal suit", "text", "required maxlength=400") + area("Opening message", "greeting", "It’s good to be here. Where do we begin?", 800, "required") : ""}
- ${select("Routine", "schedule", ["Early riser", "Flexible", "Night owl"], r.schedule || "Flexible")}
- ${area("Interests and dynamics", "interests", r.interests, 700)}${area("Hard limits", "limits", r.limits, 700)}
- ${check("Open to romance with other consenting residents", "romance", r.romance)}
- ${
-   create
-     ? `<details><summary>Starting skills · 0–100</summary><div class="duo">${Object.keys(
-         s.disciplines,
-       )
-         .map((k) => input(h(k), h(k), 0, "number", "required min=0 max=100"))
-         .join("")}</div></details>`
-     : ""
- }
- <label class="check"><input type="checkbox" required>Fictional adult, age 21 or older</label>${submit(create ? "Move in" : "Save profile")}</form>`,
   );
 }
 function skills(r) {
@@ -183,6 +172,15 @@ function review(id) {
           (t.mentor ? "Mentor " + person(t.mentor).name : "Independent"),
       ) +
       progress((t.done / t.duration) * 100) +
+      (t.state !== "Approved" && P().study[t.skill]?.bonus
+        ? notes(
+            "Rehearsal bonus on approval · +" +
+              P().study[t.skill].bonus +
+              " up to mastery",
+          )
+        : t.bonus
+          ? notes("Rehearsal bonus · +" + t.bonus)
+          : "") +
       (t.demo ? bubble(who, t.demo) : "") +
       (t.feedback ? notes(t.feedback) : "") +
       (t.state === "Ready"
@@ -231,6 +229,7 @@ function messages() {
          .join(", ")
      : P().mood + " · " + P().room,
  )}</div>${model ? badge("AI · " + s.lab.active) : B("Scripted mode · Connect AI", "nav", "Settings", "link")}</div>
+ ${!group && openLetters().some((x) => x.who[0] === who) ? B("View pending invitation " + I("right", 16), "nav", "House life", "link") : ""}
  ${sceneTools(group, available)}
  <div id="stream">${log.map((x) => bubble(x.author, x.body, group ? "" : x.id, x.cut)).join("") || empty(available ? "Say something to begin." : "Visit a shared room with residents first.")}${replyStatus()}</div>
  <form id="send"><textarea maxlength="3500" required name="message" id="message" rows="2" placeholder="Write a message…" data-thread="${h(tid())}">${h(drafts[tid()] || "")}</textarea><button class="gold" ${available ? "" : "disabled"}>Send ${I("right")}</button></form>

@@ -27,7 +27,7 @@ HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "3.0.0-prototype.2"
+VERSION = "3.0.0-prototype.3"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -92,7 +92,9 @@ def view(c, s):
 
 def action(c, s, d):
     op = str(d.get("action", "")).strip()
-    if op in ("stop", "restore") or (op == "chat" and V.is_stop(d.get("message"))):
+    if op in ("stop", "restore", "resetResident") or (
+        op == "chat" and V.is_stop(d.get("message"))
+    ):
         HANDY.stop("Estate session ended")
         lab.stop(c)
     return V.action(c, s, d)

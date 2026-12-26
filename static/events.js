@@ -58,20 +58,7 @@ document.addEventListener("change", async (e) => {
         greeting: d.first_mes,
         ...d.extensions?.devotion,
       };
-      for (const k of [
-        "name",
-        "traits",
-        "look",
-        "greeting",
-        "role",
-        "age",
-        "interests",
-        "limits",
-        "goal",
-        "outfit",
-        ...Object.keys(s.disciplines),
-      ])
-        if (fields[k] != null) el.form.elements[k].value = fields[k];
+      fillMaker(el.form, fields);
       el.form.querySelector('[name="age"]').focus();
     } catch (ex) {
       userError(Error("Invalid character JSON. Check file size and format."));
@@ -97,6 +84,22 @@ document.addEventListener("submit", async (e) => {
   if (f.dataset.wait) return;
   f.dataset.wait = "1";
   try {
+    if (k === "maker-idea") {
+      await act("authorDraft", d);
+      modal.close();
+      return toast("The writer will leave the character in Drafts.");
+    }
+    if (k === "life-settings") {
+      await act("lifeSettings", { ...d, speed: Number(d.speed) });
+      modal.close();
+      return toast("House routine saved.");
+    }
+    if (k === "maker-reset") {
+      await act("resetResident", d, false);
+      if (["progress", "full"].includes(d.mode)) delete drafts[d.id];
+      go("Residents", d.id);
+      return toast("Saved a checkpoint in Vault.");
+    }
     if (k?.startsWith("house-"))
       return await houseSubmit(k, d, e.submitter?.value);
     if (k?.startsWith("lab-")) return await labForm(k, d, f);
@@ -115,13 +118,7 @@ document.addEventListener("submit", async (e) => {
       return;
     }
     if (k === "person") {
-      delete d.card;
-      if (showForm) d.id = showForm;
-      else
-        d.skills = Object.fromEntries(
-          Object.keys(s.disciplines).map((x) => [x, d[x]]),
-        );
-      const id = await act("profile", d, false);
+      const id = await act("profile", makerData(f), false);
       go("Residents", id);
       return;
     }
@@ -204,6 +201,8 @@ document.addEventListener("click", async (e) => {
   const op = b.dataset.op,
     v = b.dataset.v;
   try {
+    if (op.startsWith("life-")) return await lifeAction(op, v);
+    if (op.startsWith("maker-")) return await makerAction(op, v);
     if (op.startsWith("house-")) return await houseAction(op, v);
     if (op.startsWith("lab-")) return await labAction(op, v);
     if (op.startsWith("bridge-")) return await bridgeAction(op, v);
@@ -217,7 +216,7 @@ document.addEventListener("click", async (e) => {
     if (op === "menu")
       return openBox(
         "Project Devotion",
-        `<div class="mobileMenu">${navigation.map((n) => btn(n, n, "nav", n, "flat")).join("")}${btn("logout", "Sign out", "logout", "", "flat")}</div>`,
+        `<div class="mobileMenu">${navigation.map((n) => btn(n, lifeLabel(n), "nav", n, "flat")).join("")}${btn("logout", "Sign out", "logout", "", "flat")}</div>`,
       );
     if (op === "logout") {
       await send("/logout", {});
@@ -465,13 +464,20 @@ document.addEventListener("click", async (e) => {
           alternate_greetings: [],
           tags: [],
           creator: "Project Devotion",
-          character_version: "2",
+          character_version: "3",
           creator_notes: "",
           system_prompt: "",
           post_history_instructions: "",
           extensions: {
             devotion: {
               age: r.age,
+              voice: r.voice,
+              signature: r.signature,
+              focus: Object.hasOwn(s.curriculum, r.focus) ? "" : r.focus,
+              schedule: r.schedule,
+              ...Object.fromEntries(
+                Object.keys(driveLabels).map((k) => [k, r[k]]),
+              ),
               role: r.role,
               look: r.look,
               goal: r.goal,

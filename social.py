@@ -1,6 +1,8 @@
 import re
 
+import characters
 import curriculum
+import life
 import manor
 from estate import (
     ROOMS,
@@ -257,6 +259,7 @@ def encounter(s, a, b, rng, forced=False):
             "They are in different rooms.",
         )
     loc = p["room"]
+    previous = life.stage(s, link)
     chance = rng.random()
     flirt = (
         p["romance"]
@@ -265,15 +268,37 @@ def encounter(s, a, b, rng, forced=False):
         and link["warmth"] >= 40
         and chance > 0.64
     )
-    tension = chance < 0.11 + link["tension"] / 400
+    differences = abs(p["rivalry"] - q["rivalry"]) + abs(
+        p["sociability"] - q["sociability"]
+    )
+    tension = chance < 0.09 + differences / 790 + link["tension"] / 540
+    # Everyday encounters have diminishing returns. Arguments matter even among old friends.
+    trust_gain = (
+        3
+        if link["trust"] < 48
+        else 2
+        if link["trust"] < 67
+        else 1
+        if link["trust"] < 84
+        else 0
+    )
+    warmth_gain = (
+        4
+        if link["warmth"] < 42
+        else 2
+        if link["warmth"] < 62
+        else 1
+        if link["warmth"] < 82
+        else 0
+    )
     items = FLIRT if flirt else FRICTION if tension else VIGNETTES
     if not tension and not flirt:
         recent = {e["title"] for e in s["events"][:9]}
         items = [i for i in items if i[0] not in recent] or items
     title, desc, x, y = rng.choice(items)
     link.update(
-        trust=clamp(link["trust"] + (-1 if tension else 3)),
-        warmth=clamp(link["warmth"] + (-2 if tension else 4)),
+        trust=clamp(link["trust"] + (-4 if tension else trust_gain)),
+        warmth=clamp(link["warmth"] + (-6 if tension else warmth_gain + int(flirt))),
         spark=clamp(link["spark"] + (8 if flirt else 0)),
         tension=clamp(link["tension"] + (6 if tension else -2)),
         last=s["time"],
@@ -304,6 +329,7 @@ def encounter(s, a, b, rng, forced=False):
     )
     if link["meetings"] % 3 == 1 or forced:
         e["choice"] = "Open"
+    life.record(s, link, previous, title)
     return e
 
 
@@ -334,7 +360,9 @@ def decide(s, d):
 
 
 def migrate(s):
-    s.update(version=2)
+    s.update(version=3)
+    characters.initialize(s)
+    life.initialize(s)
     for k, v in dict(
         plans=[],
         curriculum={},
@@ -401,11 +429,11 @@ def advance(s, n):
     new = []
     for _ in range(n):
         rng = tick(s)
-        h = s["time"] % 24
         followup(s, rng)
-        if h < 7 or h >= 23:
-            continue
         busy = set()
+        if not 7 <= s["time"] % 24 < 23:
+            life.hour(s, rng, busy, encounter, CHALLENGES)
+            continue
         for t in s["tasks"]:
             if t["state"] not in ("Practicing", "Ready") or t["created"] >= s["time"]:
                 continue
@@ -464,42 +492,7 @@ def advance(s, n):
                         if t["feedback"]
                         else ""
                     )
-        available = [
-            r["id"]
-            for r in s["people"].values()
-            if r["room"] in ROOM_LIST and r["id"] not in busy
-        ]
-        rng.shuffle(available)
-        if len(available) > 1:
-            a = available[0]
-            p = person(s, a)
-            others = sorted(
-                available[1:],
-                key=lambda b: (
-                    pair(s, a, b)["last"] - int(person(s, b)["room"] == p["room"]) * 5
-                ),
-            )
-            b = others[0]
-            q = person(s, b)
-            if q["room"] != p["room"] and h % 2 == 0 and q["hold"] <= s["time"]:
-                q["room"] = p["room"]
-            if q["room"] == p["room"] and pair(s, a, b)["last"] < s["time"] - 1:
-                new.append(encounter(s, a, b, rng))
-        if h in (10, 20) and available:
-            a = available[-1]
-            r = person(s, a)
-            note = rng.choice(
-                [
-                    "I’m thinking about my next goal. " + r["goal"],
-                    "Come find me in the "
-                    + r["room"].lower()
-                    + " when you get a chance.",
-                    "Something from today stayed with me. "
-                    + (r["journal"][0]["body"] if r["journal"] else r["goal"]),
-                ]
-            )
-            chat(s, a, a, note)
-            event(s, "A note from " + r["name"], note, [a], kind="Note", private=True)
+        new.extend(life.hour(s, rng, busy, encounter, CHALLENGES))
     return new
 
 
@@ -534,6 +527,7 @@ def context(s, i, public=False, query=""):
             "romance",
         ]
     }
+    facts["voice"] = r.get("voice", "")
     facts["outfit"] = r["outfits"][r["wear"]]["text"]
     facts["relationships (name, trust, tension, spark)"] = peers
     if public:
@@ -541,6 +535,28 @@ def context(s, i, public=False, query=""):
         if facts["activity"].startswith("Practicing "):
             facts["activity"] = "Practicing"
     else:
+        facts["independent practice"] = {
+            k: v
+            for k, v in sorted(r.get("study", {}).items(), key=lambda kv: -kv[1]["at"])[
+                :3
+            ]
+        }
+        facts["initiative"] = {k: r.get(k) for k in (*characters.DRIVES, "focus")}
+        facts["personal plans"] = [
+            dict(
+                with_resident=person(s, next(j for j in x["who"] if j != i))["name"],
+                room=x["room"],
+                plan=x["title"],
+                at=x["at"],
+            )
+            for x in s.get("life", {}).get("plans", [])
+            if i in x["who"]
+        ]
+        facts["requests"] = [
+            dict(body=x["body"], status=x["status"])
+            for x in s.get("life", {}).get("letters", [])
+            if x["who"][0] == i
+        ][:2]
         facts["interests"] = r["interests"]
         facts["earned privileges"] = [g["text"] for g in r.get("privileges", [])]
         ratings = r.get("feedback", [])
@@ -583,6 +599,82 @@ def offline(s, i, msg, shared=False):
     r = person(s, i)
     t = active(s, i)
     m = msg.lower()
+    if not shared and any(
+        word in m for word in ("your plans", "your plan", "planning", "later today")
+    ):
+        plan = next(
+            (x for x in s.get("life", {}).get("plans", []) if i in x["who"]), None
+        )
+        if plan:
+            other = person(s, next(j for j in plan["who"] if j != i))
+            return (
+                "I’m meeting "
+                + other["name"]
+                + " in the "
+                + plan["room"].lower()
+                + ". We agreed on something together. “"
+                + plan["title"]
+                + "”"
+            )
+    if not shared and any(
+        word in m
+        for word in (
+            "how do you feel",
+            "getting along",
+            "your relationship",
+            "tell me about",
+        )
+    ):
+        for j, other in s["people"].items():
+            if j != i and other["name"].lower() in m:
+                bond = pair(s, i, j)
+                memory = bond.get("recent", [])
+                feeling = {
+                    "Rivals": "I keep measuring myself against her.",
+                    "Sweethearts": "I miss her when she’s away.",
+                    "Flirting": "She makes me lose my train of thought.",
+                    "Confidantes": "She’s the first person I take my doubts to.",
+                    "Friends": "I trust her to tell me when I’m wrong.",
+                    "Familiar faces": "We’re starting to find our rhythm.",
+                    "Acquaintances": "I’m still getting to know her.",
+                }
+                return (
+                    other["name"]
+                    + "? "
+                    + feeling[life.stage(s, bond)]
+                    + (
+                        " I keep thinking about “" + memory[0]["title"] + "”."
+                        if memory
+                        else ""
+                    )
+                )
+    if not shared and any(
+        x in m for x in ("attention", "invitation", "request", "you want", "your note")
+    ):
+        item = next(
+            (
+                x
+                for x in s.get("life", {}).get("letters", [])
+                if x["who"][0] == i and x["status"] == "Open"
+            ),
+            None,
+        )
+        if item:
+            return item["body"]
+    if (
+        not shared
+        and not t
+        and r.get("study")
+        and any(x in m for x in ("rehears", "practic", "training"))
+    ):
+        k = max(r["study"], key=lambda k: r["study"][k]["at"])
+        return (
+            "I’ve been working on "
+            + k.lower()
+            + ". I’ve had "
+            + str(r["study"][k]["sessions"])
+            + " rehearsals so far. I’d like to show you the difference."
+        )
     if not shared and ("privilege" in m or "earned" in m):
         grants = r.get("privileges", [])
         return (

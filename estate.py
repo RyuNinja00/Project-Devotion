@@ -507,6 +507,13 @@ def lesson(s, d):
         created=s["time"],
         feedback="",
     )
+    for invitation in s.get("life", {}).get("letters", []):
+        if (
+            invitation["who"][0] == r["id"]
+            and invitation["status"] == "Open"
+            and invitation["skill"] == skill
+        ):
+            invitation.update(status="Assigned", answered=s["time"])
     s["tasks"].insert(0, t)
     r["mentor"] = m
     chat(s, r["id"], "me", f"Lesson · {skill}\n" + t["brief"])
@@ -536,10 +543,17 @@ def review(s, d):
         k = t["skill"]
         before = r["skills"][k]
         gain = 2 + round((100 - before) * 0.06) + int(bool(t["mentor"]))
+        practice = r.get("study", {}).get(k)
+        if practice:
+            t["bonus"] = min(practice["bonus"], max(0, 100 - before - gain))
+            gain += t["bonus"]
+            practice["bonus"] = 0
         r["skills"][k] = clamp(before + gain)
         r["trust"] = clamp(r["trust"] + 3)
         r["mood"] = "Proud"
         body = f"{r['name']} · {k} {before} → {r['skills'][k]}"
+        if t.get("bonus"):
+            body += " including +" + str(t["bonus"]) + " from rehearsal"
         event(s, "Lesson approved", body, [r["id"]], kind="Lesson")
         journal(s, r, "I passed my lesson. " + t["brief"] + " " + t["feedback"])
         privilege = field(d.get("privilege", ""), 200)

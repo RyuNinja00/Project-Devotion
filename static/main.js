@@ -11,6 +11,7 @@ const h = (s) =>
       ],
   );
 const icons = {
+  "House life": "M2 12h5l3-8 4 16 3-8h5",
   Estate: "M2 21h20M4 21V10l8-7 8 7v11M9 21v-7h6v7M12 8v2",
   Rooms: "M3 4h18v16H3zM12 4v16M3 12h9M12 11h9",
   Residents:
@@ -131,6 +132,7 @@ let s,
   drafts = {};
 const navigation = [
   "Estate",
+  "House life",
   "Rooms",
   "Residents",
   "Messages",
@@ -230,8 +232,33 @@ async function refresh(force = false) {
           document.activeElement.selectionEnd,
         ]
       : null;
+  const previous = s ? new Set(openLetters().map((x) => x.id)) : null;
+  const waitingForDraft =
+    s?.jobs
+      .filter(
+        (j) => j.kind === "author" && ["Working", "Queued"].includes(j.status),
+      )
+      .map((j) => j.id) || [];
   s = result.state;
   render();
+  if (!force && !s.paused && page !== "Handy") {
+    const arrived = openLetters().filter(
+      (x) => previous && !previous.has(x.id),
+    );
+    if (arrived.length)
+      toast(
+        arrived.length === 1
+          ? person(arrived[0].who[0]).name +
+              " left you an invitation in House life."
+          : arrived.length + " new invitations in House life.",
+      );
+    else if (
+      s.jobs.some(
+        (j) => waitingForDraft.includes(j.id) && j.status === "Complete",
+      )
+    )
+      toast("A new character is ready in Residents → Drafts.");
+  }
   if (focus && $("#message")) {
     $("#message").focus({ preventScroll: true });
     $("#message").setSelectionRange(...focus);
@@ -262,16 +289,23 @@ function render() {
       (key, j) =>
         (j === 0
           ? meta("Household")
-          : j === 4
+          : key === "Rituals"
             ? meta("Development")
-            : j === 10
+            : key === "Marinara"
               ? meta("System")
               : "") +
-        btn(key, key, "nav", key, "nav " + (page === key ? "active" : "")),
+        btn(
+          key,
+          lifeLabel(key),
+          "nav",
+          key,
+          "nav " + (page === key ? "active" : ""),
+        ),
     )
     .join("");
   const current = {
     Estate: home,
+    "House life": houseLife,
     Rooms: rooms,
     Residents: profiles,
     Rituals: rituals,
@@ -311,6 +345,7 @@ function home() {
   const todo = s.tasks.filter((t) => t.state === "Ready");
   return `<div class="hero"><div>${meta("Your private estate")}<h1>${h(s.name)}</h1><p>${people().length} residents <span>·</span> ${s.speed ? s.speed + "× estate time" : "Manual clock"}</p><div class="row">${btn("Rooms", "Explore rooms", "nav", "Rooms", "gold")}${btn("Clock", "Advance time", "advance", "", "glass")}</div></div></div>
  ${todo.length ? B(I("Academy") + todo.length + " lesson" + (todo.length > 1 ? "s" : "") + " ready for review " + I("right"), "review", todo[0].id, "notice") : ""}
+ ${lifeBanner()}
  ${ritualBanner()}
  ${section("In residence", B("View residents " + I("right", 16), "nav", "Residents", "link"))}
  <div class="cast">${people().map(card).join("")}</div>
@@ -404,7 +439,18 @@ function chronicle() {
   return (
     section("House chronicle", btn("Clock", "Advance time", "advance")) +
     tabs(
-      ["All", "Ritual", "Encounter", "Note", "Lesson", "Outcome", "Studio"],
+      [
+        "All",
+        "Ritual",
+        "Encounter",
+        "Note",
+        "Lesson",
+        "Practice",
+        "Plan",
+        "Bond",
+        "Outcome",
+        "Studio",
+      ],
       logType,
       "logType",
     ) +
@@ -432,16 +478,25 @@ function bonds() {
             ["trust", "warmth", "tension", "spark"]
               .map((k) => metric(k, l[k]))
               .join("") +
+            (l.score
+              ? badge(
+                  "Wagers · " +
+                    P().name +
+                    " " +
+                    l.score[who] +
+                    " / " +
+                    q.name +
+                    " " +
+                    l.score[q.id],
+                )
+              : "") +
+            (l.recent?.length
+              ? notes(
+                  l.recent.map((e) => D(e.at) + " · " + e.title).join(" / "),
+                )
+              : "") +
             B("Meet together", "pair", q.id, "full"),
-          badge(
-            l.tension > 45
-              ? "Rivals"
-              : l.spark > 18
-                ? "Flirting"
-                : l.trust > 55
-                  ? "Confidants"
-                  : "Acquaintances",
-          ),
+          badge(l.stage),
         );
       })
       .join("")}</div>`

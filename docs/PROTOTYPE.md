@@ -1,6 +1,6 @@
-# Project Devotion 3.0 · Prototype 2
+# Project Devotion 3.0 · Prototype 3
 
-Start with the [changes and review](Devotion-Prototype-2-Audit.md). The bundled Devotion-Marinara.zip uses the same tab protocol as Prototype 1. An existing companion still works. The new preview options and note-to-lesson flow run in the estate tab.
+Start with [House life and the character workshop](HOUSE-LIFE.md). The [Prototype 2 review](Devotion-Prototype-2-Audit.md) covers the earlier training changes. The bundled Devotion-Marinara.zip uses the same tab protocol as Prototype 1. An existing companion still works. The new preview options and note-to-lesson flow run in the estate tab.
 
 ## A ten-minute tour
 
