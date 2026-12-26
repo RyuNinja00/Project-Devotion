@@ -1,8 +1,8 @@
 #devotion-link-v1 {
   position: fixed;
-  right: 12px;
+  left: 12px;
   bottom: 105px;
-  z-index: 2147483610;
+  z-index: 1100;
   color-scheme: dark;
   font:
     14px/1.45 system-ui,
@@ -72,4 +72,386 @@
 #devotion-link-v1 small {
   color: #d7c8c0;
   overflow-wrap: anywhere;
+}
+
+[data-component="HomeBrowserHub.Content"][data-devotion-hidden] {
+  display: none !important;
+}
+#marinara-home-tab-home[data-devotion-muted] {
+  background: transparent !important;
+  color: var(--muted-foreground, #b4a6b6) !important;
+  border-color: transparent !important;
+}
+#devotion-estate-tab,
+#devotion-estate-launch,
+#devotion-estate {
+  color-scheme: dark;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: #ece5ea;
+}
+#devotion-estate-tab,
+#devotion-estate-launch {
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  color: #cabcc8;
+  flex: none;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9px 9px 0 0;
+  padding: 0 18px;
+}
+#devotion-estate-tab span {
+  font-size: 16px;
+  color: #f2b680;
+  margin-right: 4px;
+}
+#devotion-estate-tab:hover,
+#devotion-estate-tab[aria-selected="true"],
+#devotion-estate-launch {
+  background: #281c29;
+  color: #ffe4d0;
+  border-color: #6e394e;
+}
+#devotion-estate-launch {
+  position: fixed;
+  z-index: 1050;
+  left: 14px;
+  bottom: 52px;
+  border-radius: 22px;
+  box-shadow: 0 3px 12px #0006;
+}
+#devotion-estate-launch[hidden],
+#devotion-link-v1[hidden],
+#devotion-estate [hidden] {
+  display: none !important;
+}
+#devotion-estate {
+  container-type: inline-size;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 70% 0%, #21131f, transparent 58%), #0f0e14;
+  outline: none;
+  isolation: isolate;
+  --dv-line: #38303c;
+  --dv-muted: #b7adba;
+  --dv-gold: #f3c493;
+  --dv-rose: #f493b4;
+}
+#devotion-estate.dv-drawer {
+  position: fixed;
+  z-index: 1090;
+  left: 12px;
+  bottom: 40px;
+  width: min(416px, calc(100vw - 24px));
+  max-height: calc(100dvh - 100px);
+  border: 1px solid #594156;
+  box-shadow: 0 12px 40px #0009;
+  border-radius: 20px;
+}
+#devotion-estate * {
+  box-sizing: border-box;
+}
+#devotion-estate .dv-shell {
+  max-width: 1420px;
+  margin: auto;
+  padding: 0 clamp(12px, 3cqw, 48px) 28px;
+}
+#devotion-estate :is(.dv-row, .dv-bar) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#devotion-estate .dv-bar {
+  padding: 14px 0;
+}
+#devotion-estate .dv-bar .dv-label {
+  margin-right: auto;
+}
+#devotion-estate :is(.dv-status, .dv-now) {
+  color: #82dccc;
+}
+#devotion-estate .dv-status {
+  font-size: 12px;
+  margin-right: 4px;
+}
+#devotion-estate :is(button, a, select, input, textarea) {
+  font: inherit;
+  font-size: 13px;
+  color: #eee3ec;
+  background: #26202b;
+  border-radius: 9px;
+  border: 1px solid #453847;
+  padding: 8px 11px;
+  cursor: pointer;
+  line-height: 1.35;
+  text-decoration: none;
+  max-width: 100%;
+  min-width: 0;
+}
+#devotion-estate :is(button, a):hover {
+  background: #413144;
+  border-color: #9b6183;
+}
+#devotion-estate button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+#devotion-estate :is(button, input, textarea, a, select):focus-visible {
+  outline: 2px solid #ffb38d;
+  outline-offset: 2px;
+}
+#devotion-estate button.dv-primary {
+  color: #28131d;
+  background: #f6a9be;
+  border: 1px solid #efabc3;
+  font-weight: 700;
+}
+#devotion-estate :is(input, textarea, article select) {
+  display: block;
+  margin: 7px 0 14px;
+  width: 100%;
+  resize: vertical;
+  cursor: auto;
+}
+#devotion-estate label {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+#devotion-estate :is([role="status"]:not(:empty), .dv-quiet) {
+  padding: 12px 15px;
+  border: 1px solid #413140;
+  border-radius: 12px;
+  margin: 0 0 14px;
+  color: #f8d5ba;
+  background: #251d27;
+  overflow-wrap: anywhere;
+}
+#devotion-estate .dv-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(18px, 3.5cqw, 52px);
+  border-radius: 20px;
+  border: 1px solid #583844;
+  isolation: isolate;
+  background: linear-gradient(130deg, #3a2034, #48302b 62%, #16111b);
+}
+#devotion-estate .dv-hero > img,
+#devotion-estate .dv-hero:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
+  z-index: -2;
+}
+#devotion-estate .dv-hero:before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #130d19eb, #21101b55 56%, #140f1caa);
+}
+#devotion-estate .dv-clock {
+  background: #110e17de;
+  backdrop-filter: blur(8px);
+  border: 1px solid #f8d4de33;
+  padding: 16px;
+  border-radius: 15px;
+  max-width: 365px;
+}
+#devotion-estate .dv-clock .dv-row {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#devotion-estate .dv-grid {
+  display: grid;
+  grid-template-columns: minmax(188px, 0.72fr) minmax(270px, 1fr) minmax(
+      284px,
+      1.12fr
+    );
+  gap: clamp(12px, 1.9cqw, 26px);
+  margin-top: 26px;
+  align-items: start;
+}
+#devotion-estate :is(h2, h3, h4, p, pre) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+}
+#devotion-estate h2 {
+  font:
+    normal 32px/1.12 Georgia,
+    serif;
+  color: #fff0e6;
+  margin: 8px 0;
+}
+#devotion-estate .dv-hero h2 {
+  font-size: clamp(36px, 4.5cqw, 66px);
+}
+#devotion-estate h3 {
+  font-size: 17px;
+  line-height: 1.3;
+  margin: 0 0 13px;
+  font-weight: 650;
+}
+#devotion-estate h3 span {
+  color: var(--dv-rose);
+}
+#devotion-estate h4 {
+  font-size: 15px;
+  margin: 6px 0;
+  font-weight: 600;
+  color: #f0d9ca;
+}
+#devotion-estate p {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  color: #d7cad6;
+}
+#devotion-estate .dv-label {
+  font:
+    700 11px/1.4 system-ui,
+    sans-serif;
+  color: var(--dv-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+#devotion-estate small {
+  display: block;
+  color: var(--dv-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+#devotion-estate :is(article, .dv-person, .dv-connect) {
+  padding: 18px;
+  border-radius: 15px;
+  background: #191720;
+  border: 1px solid var(--dv-line);
+  margin: 0 0 13px;
+}
+#devotion-estate article :last-child {
+  margin-bottom: 0;
+}
+#devotion-estate .dv-connect {
+  max-width: 510px;
+  margin: 4cqw auto;
+}
+#devotion-estate .dv-letter {
+  border-color: #76425c;
+  background: #251923;
+}
+#devotion-estate .dv-person {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 12px;
+  align-items: center;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#devotion-estate .dv-person strong {
+  font-size: 15px;
+}
+#devotion-estate .dv-person[aria-pressed="true"] {
+  border-color: #bf738e;
+  background: #301e2c;
+}
+#devotion-estate .dv-avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #49334a;
+  font: 24px Georgia;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  overflow: hidden;
+  position: relative;
+  color: var(--dv-gold);
+}
+#devotion-estate .dv-avatar img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 23%;
+}
+#devotion-estate .dv-skills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+#devotion-estate .dv-skills span {
+  border: 1px solid #453647;
+  color: #d8cdd8;
+  background: #28202d;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+#devotion-estate .dv-skills b {
+  color: var(--dv-gold);
+  margin-left: 2px;
+}
+#devotion-estate hr {
+  border: 0;
+  border-top: 1px solid var(--dv-line);
+  margin: 16px 0;
+}
+#devotion-estate details {
+  margin: 12px 0;
+}
+#devotion-estate summary {
+  cursor: pointer;
+  color: var(--dv-rose);
+}
+#devotion-estate pre {
+  font: 13px/1.5 system-ui;
+  white-space: pre-wrap;
+  color: #d6c7d4;
+}
+@container (max-width:850px) {
+  #devotion-estate .dv-grid {
+    grid-template-columns: 1fr 1.5fr;
+  }
+  #devotion-estate .dv-grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width:540px) {
+  #devotion-estate .dv-grid {
+    grid-template-columns: 1fr;
+  }
+  #devotion-estate .dv-bar {
+    gap: 5px;
+  }
+  #devotion-estate .dv-bar :is(button, a) {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  #devotion-estate .dv-bar .dv-status {
+    width: 100%;
+  }
+  #devotion-estate :is(.dv-clock, article) {
+    padding: 13px;
+  }
 }

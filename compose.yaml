@@ -1,12 +1,13 @@
 services:
   devotion:
     build: .
-    image: project-devotion:3.0.0-prototype.5
+    image: project-devotion:3.0.0-prototype.6
     restart: unless-stopped
     ports:
       - "${DEVOTION_BIND:-127.0.0.1}:${DEVOTION_EXTERNAL_PORT:-8797}:8797"
     environment:
       DEVOTION_PASSWORD: "${DEVOTION_PASSWORD:?Set a password in .env}"
+      DEVOTION_MARINARA_ORIGIN: "${DEVOTION_MARINARA_ORIGIN:-}"
       DEVOTION_HTTPS: "${DEVOTION_HTTPS:-0}"
     user: "${DEVOTION_UID:-10001}:${DEVOTION_GID:-10001}"
     volumes:

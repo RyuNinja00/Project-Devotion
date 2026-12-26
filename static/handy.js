@@ -37,6 +37,13 @@ import("/static/plan.js")
     if (s && page === "Handy") render();
   });
 function handyPage() {
+  if (s.bridge?.origin)
+    return panel(
+      "Handy Adaptive",
+      notes(
+        "Hybrid mode is active. Use the Handy panel inside Marinara for calibration, playback and STOP. Devotion’s second device controller is disabled.",
+      ),
+    );
   if (!HA.api)
     return empty(
       HA.failed

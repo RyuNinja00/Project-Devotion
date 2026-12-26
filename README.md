@@ -1,12 +1,24 @@
 # Project Devotion
 
-**3.0 · Prototype 5** · Development branch · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
+**3.0 · Prototype 6** · Development branch · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
 
 Run Blackthorn House, a household where four residents follow their own routines, form relationships, practice skills and ask for your attention. You set the household rules, give lessons and decide what earns approval. Optional AI turns let residents use remembered details, past corrections and ambitions to choose their next actions, propose exercises or work on personal projects.
 
-**[Download Prototype 5](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-5.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
+**[Download Prototype 6](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-6.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
 
-**New in [Prototype 5](docs/PROTOTYPE-5.md)** · Residents can negotiate plans, remember how a meeting went and seek your advice afterward. Start with **House life → Invitations** offline. Use **Play through** to give the estate model a limited number of consecutive turns while the browser is closed. Test with a copy of your save. The [main branch](https://github.com/RyuNinja00/Project-Devotion/tree/main) retains Prototype 4.
+## Start with Marinara Engine on Unraid
+
+[Install Prototype 6](docs/PROTOTYPE-6.md) · [Devotion-Marinara.zip](static/Devotion-Marinara.zip) · [Test scope](docs/TESTING.md#prototype-6)
+
+Keep Marinara as the main interface and use **Home → Estate** to run the house. Link an existing RP chat to preserve its character and chat IDs or create a new character and roleplay. Share a scene, pin a photo to a tracked location and review tracker facts before saving a memory. Your existing Handy Adaptive and Chroma Likeness panels stay in Marinara. A separate Unraid service advances the simulation with the browser closed once you set the clock.
+
+![Estate tab during the packaged extension test](docs/images/estate-tab.jpg)
+
+*Integration preview using a simulated Marinara shell with the real extension ZIPs. See the [hybrid setup guide](docs/PROTOTYPE-6.md) before pairing.*
+
+## Standalone estate
+
+**Included from [Prototype 5](docs/PROTOTYPE-5.md)** · Residents can negotiate plans, remember how a meeting went and seek your advice afterward. Start with **House life → Invitations** offline. Use **Play through** to give the estate model a limited number of consecutive turns while the browser is closed. Test with a copy of your save. The [main branch](https://github.com/RyuNinja00/Project-Devotion/tree/main) retains Prototype 4.
 
 ![The first evening at Blackthorn House with the four starter residents](docs/images/estate.jpg)
 
@@ -43,7 +55,7 @@ A fresh estate uses a manual clock and local decisions. Chat, decision writing, 
 | Try invitations and multiple AI turns | [Prototype 5 walkthrough and Prototype 4 review](docs/PROTOTYPE-5.md) |
 | Inspect memories, review choices and follow projects | [Prototype 4 and the Prototype 3 audit](docs/PROTOTYPE-4.md) |
 | Configure dialogue, Studio, reference images or ComfyUI | [Models and visual continuity](docs/MODELS.md) |
-| Compare providers and connect Marinara Engine | [Model Lab and companion guide](docs/PROTOTYPE.md) · [Companion ZIP](static/Devotion-Marinara.zip) |
+| Compare providers and connect Marinara Engine | [Model Lab](docs/PROTOTYPE.md) · [Estate tab](docs/PROTOTYPE-6.md) · [Companion ZIP](static/Devotion-Marinara.zip) |
 | Preview motion, import a library or test direct control | [Handy setup and recovery](docs/HANDY.md) |
 | Resume engineering or verify a build | [Handoff](HANDOFF.md) · [Testing](docs/TESTING.md) · [Version history](docs/history/README.md) |
 

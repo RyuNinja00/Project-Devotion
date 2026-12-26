@@ -65,6 +65,7 @@ def main():
                 "life_browser",
                 "decision_browser",
                 "companion",
+                "hybrid_browser",
             ):
                 run(sys.executable, f"tests/{suite}.py")
     print("All requested checks passed.")

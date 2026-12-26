@@ -1,4 +1,4 @@
-# Version 3.0 Prototype 5 test notes
+# Version 3.0 Prototype 6 test notes
 
 [Developer handoff](../HANDOFF.md) · [Installation](../INSTALL.md) · [Version recovery](history/README.md)
 
@@ -12,7 +12,7 @@ python3 tools/check.py
 
 This compares the packaged Marinara extension against its sources, runs the Python tests and simulates two 14-day estates, one with direct pair actions and one with invitations. Temporary data and simulated providers are used. No live model or hardware credentials are needed.
 
-For the complete suite, use a full Git clone with Node 24 available. The migration check reads the pinned Prototype 3 and 4 trees from Git. Install Playwright in a development Python environment, then run the following.
+For the complete suite, use a full Git clone with Node 24 available. The migration check reads the pinned Prototype 3, 4 and 5 trees from Git. Install Playwright in a development Python environment, then run the following.
 
 ```sh
 python3 -m pip install playwright
@@ -22,7 +22,7 @@ python3 tools/check.py --full
 
 The complete suite adds the migration check, JavaScript syntax, motion tests and five browser suites. Set `CHROMIUM` if using another local Chromium executable. The reference environment used Python 3.12.16, Node 24.24.0 and Playwright 1.62.0 on Linux. A single signed-out 401 during the main browser test is expected.
 
-To repeat only the upgrade from an old estate, run `python3 tests/upgrade_p3.py`. It creates disposable Prototype 3 and 4 databases, upgrades both, verifies an active lesson across a restart and restores a checkpoint. To regenerate the four user guide images with the bundled cast and a fresh offline session, run `python3 tools/guide_screens.py`. This replaces the screenshots in `docs/images`. Review the images before committing.
+To repeat only the upgrade from an old estate, run `python3 tests/upgrade_p3.py`. It creates disposable Prototype 3, 4 and 5 databases, upgrades each, verifies an active lesson across a restart and restores a checkpoint. To regenerate the four user guide images with the bundled cast and a fresh offline session, run `python3 tools/guide_screens.py`. This replaces the screenshots in `docs/images`. Review the images before committing.
 
 
 ## Repeatable checks
@@ -46,6 +46,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/browser.py
 python tests/companion.py
+python tests/hybrid_browser.py
 python tests/house_browser.py
 python tests/life_browser.py
 python tests/decision_browser.py
@@ -82,6 +83,23 @@ The [simulated model](../tests/decision_soak.py) chooses from legal options usin
 A separate local stress check filled all 16 resident slots, advanced 30 days at a daily allowance of 16 and verified unique active invitation membership at the end of each day.
 
 The historical database test imports the actual pinned trees. It checks an active mentored lesson, progress, draft, private memory, edited profile, restart and checkpoint recovery in each version. The Prototype 4 case also verifies that a staged decision remains executable and a project survives the upgrade. The AI upgrade test checks that invitations stay off until selected.
+
+## Prototype 6
+
+**Completed locally** on Python 3.12, Node 24 and Chromium 143. The complete `python3 tools/check.py --full` run passed. It covers 158 Python tests, two 14-day simulations, P3/P4/P5 database upgrades, the packaged ZIP, JS syntax, 1,152 offline motion samples and six browser scripts. The browser test starts signed out and expects a 401.
+
+- [Six bridge tests](../tests/test_hybrid.py) cover exact origins, separate credentials, key replacement and revocation, restart and checkpoint behavior, private field filtering, stale writes, invitations and time. An additional process check used the Dockerfile’s application files, a temporary database and a 60× clock. After 68 seconds with no client connected, the time moved from 18 to 19. A process restart retained the clock speed, database identity and valid key.
+- [Hybrid browser test](../tests/hybrid_browser.py) runs the shipping extension in a simulated HomeBrowserHub with a local mock Marinara REST API and a real Devotion server on a different origin. It tests the admin pairing UI, three viewport widths, clock and requests, linking, creating a card and chat, chat-scoped scene and auto updates, draft isolation across chat switches, sparse metadata, native background and location pins, preserving other agents, saving a reviewed note, cleanup and fallback without the host API. It blocks external browser requests.
+- The optional test loaded the unmodified Handy Adaptive 0.24.0 package from `dev/trainer-context-024` and Chroma Likeness 4.5.1-server.40 from `main`. It opened and closed Likeness and used Playwright’s trial click to check STOP was reachable on Home and during RP. Handy stayed paused. No command was sent to hardware. The [preview](images/estate-tab.jpg) is from that fixture.
+- The [2.5.3 integration guide](PROTOTYPE-6.md) covers installation, pairing and a manual acceptance run. A full deployed Marinara instance, its actual React lifecycle, network proxy and certificates, Docker on Unraid, scheduled model activity, external worker, live generation and device operation remain unverified. Compose YAML and service settings were inspected. No other repository is bundled or modified.
+
+To repeat with local copies of the two packages, install the browser test prerequisites above, then run the following from the project root. Use trusted unmodified ZIPs. Omit both variables for the default isolated test.
+
+```sh
+HANDY_ZIP=/path/to/handy-adaptive-marinara.zip \
+CHROMA_ZIP=/path/to/Chroma-Likeness-Marinara-4.5.1-server.40.zip \
+python3 tests/hybrid_browser.py
+```
 
 ## Release verification scope
 

@@ -82,8 +82,28 @@ window.addEventListener("message", (e) => {
 function bridgePage() {
   const b = bridgeInvite;
   return `<div class="lab">${section("Marinara", badge(pairedChat ? "Connected" : "Manual"))}
+ ${panel(
+   "Estate tab · Prototype 6",
+   `<a class="report" href="/static/Devotion-Marinara.zip" download>Download Devotion-Marinara.zip ↓</a>` +
+     (s.bridge?.origin
+       ? notes("Allowed Marinara site · " + s.bridge.origin) +
+         notes("Estate address · " + location.origin) +
+         notes(
+           "A paired page can read the roster, recent public events and invitations, change the clock, answer requests and add resident memories. Clock changes may start configured provider jobs. Use only trusted extensions.",
+         ) +
+         B(
+           s.bridge.issued ? "Replace pairing key" : "Issue pairing key",
+           "bridge-issue",
+           "",
+           "gold",
+         ) +
+         (s.bridge.issued ? B("Revoke access", "bridge-revoke") : "")
+       : notes(
+           "Set DEVOTION_MARINARA_ORIGIN to the address in your Marinara browser, including the port. Recreate the container to enable the Estate tab connection.",
+         )),
+ )}
  <div class="duo"><div>${panel(
-   "Chat companion",
+   "Legacy tab exchange",
    b
      ? notes("Invitation from " + b.host) +
          (pairedChat
@@ -95,7 +115,9 @@ function bridgePage() {
            : notes(
                "Connect only if you opened this tab from your trusted Marinara server. Nothing leaves the estate until you send a preview.",
              ) + B("Connect this chat", "bridge-link", "", "gold"))
-     : `${notes("Import the companion ZIP as a personal extension in Marinara. Review its full page access, open a chat and click Devotion. Enter this server’s address and connect from the tab it opens.")}<a class="report" href="/static/Devotion-Marinara.zip" download>Download companion ZIP ↓</a><div class="line">${tiny(location.origin)}</div>${notes("You can also copy the scene into a chat-specific lorebook manually.")}`,
+     : notes(
+         "Use the Estate tab above for Marinara 2.5.3. Older browsers that allow cross-window messages can still use the manual companion. You can always copy a scene into a chat-specific lorebook.",
+       ),
  )}
  <div class="mt">${panel("Bring a note home", notes("Add a private observation to a resident’s memory. You decide what happened. Notes never approve training or change device settings.") + B("Write a note", "bridge-manual"))}</div></div>
  <form class="panel" id="bridge-preview"><h3>Send a scene</h3>${notes("Build a snapshot for one chat. Review it before sending. No journals, private messages, photo files or provider keys are included.")}${people()
@@ -185,7 +207,45 @@ async function bridgeForm(k, d) {
   );
 }
 async function bridgeAction(op) {
-  if (op === "bridge-link") {
+  if (op === "bridge-issue" || op === "bridge-revoke") {
+    if (s.bridge.issued && !confirm("Disconnect all existing Estate keys?"))
+      return;
+    const out = await send("/bridge-key", { op: op.slice(7) });
+    s.bridge = out.bridge;
+    render();
+    if (out.key)
+      openBox(
+        "Connect Marinara",
+        notes(
+          "In the Estate tab at " +
+            out.bridge.origin +
+            ", enter this address and key. Keep the key private. It appears here only once.",
+        ) +
+          input(
+            "Estate address",
+            "address",
+            location.origin,
+            "text",
+            "readonly",
+          ) +
+          input(
+            "Pairing key",
+            "key",
+            out.key,
+            "text",
+            'readonly id="pair-key" autocomplete="off"',
+          ) +
+          B("Copy key", "bridge-keycopy"),
+      );
+    else toast("Marinara access revoked.");
+  } else if (op === "bridge-keycopy") {
+    const field = $("#pair-key");
+    field.select();
+    if (navigator.clipboard) await navigator.clipboard.writeText(field.value);
+    else if (!document.execCommand("copy"))
+      throw Error("Copy the selected key.");
+    toast("Key copied.");
+  } else if (op === "bridge-link") {
     bridgeReady = true;
     bridgeSend("connect");
     clearTimeout(connectionTimer);

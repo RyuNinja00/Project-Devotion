@@ -75,7 +75,7 @@ def exercise():
             p.goto(f"http://127.0.0.1:{server.server_port}")
             p.fill("[name=password]", app.ACCESS)
             sub("#login")
-            wait("s && s.release.endsWith('prototype.5')")
+            wait("s && s.release.endsWith('prototype.6')")
             nav("House life")
             button("mind-tab", "Decisions")
             button("mind-settings")

@@ -2,6 +2,8 @@
 
 [Home](README.md) · [First evening](docs/USER-GUIDE.md#first-evening) · [Backup and recovery](docs/HOSTING.md#backups) · [Technical handoff](HANDOFF.md)
 
+**Using Marinara as your main screen?** Follow [Prototype 6 on Unraid](docs/PROTOTYPE-6.md) for the two services, extension update, pairing, background clock and first roleplay. Keep your existing Handy Adaptive and Chroma Likeness installations.
+
 Choose **one** way to run the estate. Windows is the simplest first trial. A server on Unraid can keep the simulation running while your PC or phone is disconnected. You can change hosts later by moving a verified backup.
 
 | Situation | Start here |
@@ -15,13 +17,13 @@ Choose **one** way to run the estate. Windows is the simplest first trial. A ser
 
 ## Get the files
 
-**ZIP download.** Select **Code → Download ZIP** on the [development branch](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-5) or use the [Prototype 5 ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-5.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
+**ZIP download.** Select **Code → Download ZIP** on the [development branch](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-6) or use the [Prototype 6 ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-6.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
 
 **Git checkout.** If Git is available and you plan to update regularly, run these commands in the parent directory where you want the project.
 
 ```sh
-git clone --branch dev/prototype-5 https://github.com/RyuNinja00/Project-Devotion.git Project-Devotion-P5
-cd Project-Devotion-P5
+git clone --branch dev/prototype-6 https://github.com/RyuNinja00/Project-Devotion.git Project-Devotion-P6
+cd Project-Devotion-P6
 ```
 
 All terminal commands below assume you are in the folder containing `app.py` and `compose.yaml`. In Windows File Explorer, open that folder, type `powershell` in the address bar and press Enter.
@@ -86,7 +88,7 @@ Use Docker with the Compose plugin and support for local builds. The image build
    In `.env`, uncomment `DEVOTION_VOLUME=/mnt/user/appdata/project-devotion`. Use a dedicated folder writable by the container’s non-root user. Set `DEVOTION_UID` and `DEVOTION_GID` to the intended non-root owner and group. If the directory belongs to root, use Unraid’s file permissions controls to assign the intended user and group first. The sample numbers are examples. Keep provider files and other apps out of this directory.
 
 5. **Network access.** For LAN clients, set `DEVOTION_BIND` to the host’s actual private IP. The default loopback bind works only on the Docker host. Choose a free `DEVOTION_EXTERNAL_PORT`, normally `8797`. Use a trusted HTTPS reverse proxy for remote access. Preserve the Host header and port. Set `DEVOTION_HTTPS=1` only when the browser uses HTTPS. Keep the server off the public internet.
-6. Start the service and check its status.
+6. For hybrid mode add `DEVOTION_MARINARA_ORIGIN` to `.env` using the exact Marinara browser origin. Leave it empty for standalone operation. Start the service and check its status.
 
    ```sh
    docker compose config --quiet
@@ -95,14 +97,14 @@ Use Docker with the Compose plugin and support for local builds. The image build
    docker compose logs --tail 40 devotion
    ```
 
-7. On a local Docker desktop, visit [http://127.0.0.1:8797/](http://127.0.0.1:8797/). On a phone or another computer use the configured private host and port or HTTPS address. Sign in with the password from `.env`. Plain HTTP does not encrypt the connection. Use HTTPS on your phone for live Handy controls.
+7. On a local Docker desktop, visit [http://127.0.0.1:8797/](http://127.0.0.1:8797/). On a phone or another computer use the configured private host and port or HTTPS address. Sign in with the password from `.env`. Plain HTTP does not encrypt the connection. In hybrid mode control the device only in Marinara. Standalone live controls require a secure browser context.
 8. Follow [the first launch check](#first-launch-check). To stop without deleting data, run `docker compose stop`. To restart, run `docker compose start`. Keep the same Compose project name and volume when updating. Avoid `down -v` because it removes named volumes.
 
 **Running a model on a separate Windows PC?** From the container, `127.0.0.1` means the container. In the app, enter the reachable private address of the model host. Use the model server’s actual port and restrict access to trusted devices. The image route and the conversation route can use different servers.
 
 ## First launch check
 
-1. Open [the health endpoint](http://127.0.0.1:8797/health) on the same computer or append `/health` to your configured address. For this build expect `{"version":"3.0.0-prototype.5"}`.
+1. Open [the health endpoint](http://127.0.0.1:8797/health) on the same computer or append `/health` to your configured address. For this build expect `{"version":"3.0.0-prototype.6"}`.
 2. Sign in. A fresh estate opens at **Blackthorn House** with Vivian, Elena, Jade and Claire, a manual clock and no model requirement.
 3. Open **Vault**, enter **Arrival** and press **Save checkpoint**. Click **House life → Advance → +2 h**. The clock should advance from 6 PM to 8 PM on a fresh save. If a model was never configured this runs offline.
 4. Reload the page. Check the time and the **Arrival** checkpoint. Restart the server once and check again. This verifies that the selected data location is persistent.
@@ -135,10 +137,10 @@ Only one server should use a given estate database. Before switching versions, l
 
 2. **Stop the old server.** For a first upgrade test, keep the original folder and database untouched. Extract or clone the new release to a different location.
 3. **Use a copy.** For standalone Python, create an empty `data` directory in the new folder and copy the verified backup there under the exact name `estate.sqlite3`. Check for hidden filename extensions on Windows. If you use `DEVOTION_DATA`, point it at the new copy. For Unraid, use a new writable bind mount with the copy at its root. Preserve the original volume for rollback.
-4. **Start the new server.** It upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 3 imports in Local mode. Prototype 4 keeps its decision preferences, current projects, history and staged choices. Existing AI saves need to enable the invitation option explicitly. No AI run starts during an upgrade. Existing conversation and image provider configuration can carry over.
+4. **Start the new server.** It upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 5 keeps world schema 5. Prototype 6 creates a separate pairing table. Prototype 3 imports in Local mode. Prototype 4 keeps its decision preferences, current projects, history and staged choices. Existing AI saves need to enable the invitation option explicitly. No AI run starts during an upgrade. Existing conversation and image provider configuration can carry over.
 5. **Keep or roll back.** Once satisfied, continue using the new location. To roll back, stop the new server and start the old build against its original data. Avoid opening an upgraded database in older code.
 
-For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on `dev/prototype-5`. Restart the launcher or run `docker compose up -d --build` with your existing volume. Do not commit your data or `.env`.
+For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on `dev/prototype-6`. Restart the launcher or run `docker compose up -d --build` with your existing volume. Do not commit your data or `.env`.
 
 ## Troubleshooting
 

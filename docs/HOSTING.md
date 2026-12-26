@@ -26,7 +26,11 @@ To use a bind mount, create /mnt/user/appdata/project-devotion as an empty writa
 
 In Docker, 127.0.0.1 in model settings means the container itself. Use the reachable address of your Windows GPU computer for both local chat and ComfyUI. Restrict those services to trusted clients.
 
-## Handy access
+## Hybrid mode
+
+See [Marinara and Unraid](PROTOTYPE-6.md). A configured `DEVOTION_MARINARA_ORIGIN` enables the browser bridge and disables standalone hardware control. Keep using Handy Adaptive in Marinara. When restoring a full database, rotate the pairing key before use.
+
+## Standalone Handy access
 
 Live controls in the browser require a secure context. For a phone or another LAN client use HTTPS with a trusted certificate. Keep the original Host header, avoid request body logs and allow outbound HTTPS to www.handyfeeling.com. Only one server process may control a device. Do not run two controllers, including the original extension, concurrently. See [Handy control](HANDY.md).
 

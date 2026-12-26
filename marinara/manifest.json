@@ -3,8 +3,8 @@
   "version": 1,
   "config": {
     "name": "Devotion",
-    "version": "3.0.0-prototype.2",
-    "description": "Review an estate snapshot in the current chat and send a selected private note back to Project Devotion. Full page access for the active chat, companion tab and scoped lorebook.",
+    "version": "3.0.0-prototype.6",
+    "description": "Estate tab and chat tools for Project Devotion on Unraid. Full page access for navigation, roleplay, chat lorebooks, trackers and backgrounds.",
     "runtime": "client",
     "capabilities": ["full_page_access"],
     "jsPath": "extension.js",

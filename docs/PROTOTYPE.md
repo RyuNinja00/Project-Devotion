@@ -2,6 +2,8 @@
 
 Start with [AI decisions and the Prototype 3 review](PROTOTYPE-4.md), then [House life and the character workshop](HOUSE-LIFE.md). The [Prototype 2 review](Devotion-Prototype-2-Audit.md) covers the earlier training changes. The bundled Devotion-Marinara.zip uses the same tab protocol as Prototype 1. An existing companion still works. The new preview options and note-to-lesson flow run in the estate tab.
 
+**For Prototype 6 use the [Estate tab and Unraid pairing instructions](PROTOTYPE-6.md).** The two-tab instructions below are historical. Cross-origin isolation in Marinara 2.5.3 can disconnect the older workflow.
+
 ## A ten-minute tour
 
 1. Start with a fresh estate. Enter **Model Lab → Try a blind demo**. You should see 16 responses, two scripted examples for each of eight tasks. Give a few responses a score, reveal identities, then export the JSON. **New audition** clears the current results after confirmation.

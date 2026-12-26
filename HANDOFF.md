@@ -1,12 +1,16 @@
 # Project Devotion · developer handoff
 
-**Development** · 3.0.0-prototype.5 · world schema 5 · [dev/prototype-5](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-5) · [Unchanged P4 baseline](https://github.com/RyuNinja00/Project-Devotion/tree/0c6a3b7a9c4fae545265d6c0b97a3269ea73572e)
+**Development** · 3.0.0-prototype.6 · world schema 5 · [dev/prototype-6](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-6) · [Unchanged P4 baseline](https://github.com/RyuNinja00/Project-Devotion/tree/0c6a3b7a9c4fae545265d6c0b97a3269ea73572e)
 
-[Installation](INSTALL.md) · [User guide](docs/USER-GUIDE.md) · [Prototype 5 design and audit](docs/PROTOTYPE-5.md) · [Tests](docs/TESTING.md) · [All earlier versions](docs/history/README.md)
+[Installation](INSTALL.md) · [User guide](docs/USER-GUIDE.md) · [Prototype 6 integration](docs/PROTOTYPE-6.md) · [Prototype 5 design and audit](docs/PROTOTYPE-5.md) · [Tests](docs/TESTING.md) · [All earlier versions](docs/history/README.md)
 
 ## Where to resume
 
-Continue on **dev/prototype-5**. Keep **main** as the Prototype 4 comparison until the owner requests a merge. Prototype 5 adds negotiated peer plans, shared outcomes, personal requests for advice and a server-side option to play through a few hours with a fixed cap on AI turns. It corrects double bookings, overnight expiry, stale relationship eligibility, truncated intentions and clock races with slow providers.
+Continue on **dev/prototype-6**. Keep **main** as the Prototype 4 comparison until the owner requests a merge. Base [943d4a0 on dev/prototype-5](https://github.com/RyuNinja00/Project-Devotion/commit/943d4a0c6a15d32c61e139bfa23a9d91f3ac1183) remains available for comparison. P6 targets the Home browser in Marinara 2.5.3. A full-page personal extension uses its existing tab strip and narrow HTTP bridge to the Unraid process. A fixed left launcher handles chats and layouts without the tab strip. No upstream build or changes to either external extension are required.
+
+First deployment check — import the bundled ZIP in the actual 2.5.3 host, verify exact-hash approval, select a test RP chat and try a scene, native room pin and agent update. Verify that the tab remounts after returning from chat and that existing panels keep their current character. Check the [test record](docs/TESTING.md#prototype-6) for unverified items. If a later Marinara release changes HomeBrowserHub or host state, retest the fallback and chat switching before updating DOM selectors.
+
+Prototype 5 adds negotiated peer plans, shared outcomes, personal requests for advice and a server-side option to play through a few hours with a fixed cap on AI turns. It corrects double bookings, overnight expiry, stale relationship eligibility, truncated intentions and clock races with slow providers.
 
 The [test notes](docs/TESTING.md) cover the checks on this branch. Start with **House life → Invitations**. For a model trial use two selected residents, three attempts and 12 hours. Check that one can disagree, suggest a different activity and then recall the outcome. Existing AI saves keep direct paired actions until invitations are enabled.
 
@@ -17,7 +21,7 @@ The next useful step is a **live resident decision trial**. The full simulation 
 ### First session in a fresh clone
 
 1. Read the [user walkthrough](docs/USER-GUIDE.md) and [decision audit](docs/PROTOTYPE-5.md#prototype-4-review). Check current issues and changes since this baseline. Keep any newer user changes.
-2. Run `git status -sb` and `git log -5 --oneline` from the project root. Check that the selected branch has the intended Prototype 5 history.
+2. Run `git status -sb` and `git log -5 --oneline` from the project root. Check that the selected branch has the intended Prototype 6 history.
 3. Run `python3 tools/check.py` or `py -3 tools/check.py`. The default checks need only standard Python with SQLite. [Full checks](docs/TESTING.md) add Git, Node and browser tooling.
 4. Use a disposable save. On PowerShell set `$env:DEVOTION_DATA = Join-Path $env:TEMP ("devotion-" + [guid]::NewGuid())` and run `py -3 app.py --open`. In a POSIX shell use `DEVOTION_DATA="$(mktemp -d)" python3 app.py --open`. If another instance owns port 8797, also choose a different `DEVOTION_PORT`.
 5. Verify the health response, create a checkpoint, approve one lesson and let a resident choose a turn. A password generated for loopback is printed in the server terminal. Never paste it into a ticket or chat.
@@ -26,7 +30,7 @@ The next useful step is a **live resident decision trial**. The full simulation 
 ## Product decisions to preserve
 
 - Blackthorn House is a single-owner simulation of fictional adults with consensual D/s roleplay. Residents have their own voices, ambitions, limits, opinions, rivalries, skills and requests. An important goal is believable initiative while the player is elsewhere.
-- The estate runs independently of Marinara. Standalone Python and SQLite keep the Windows trial simple. Docker supports an always-on Unraid host. The UI is plain JavaScript with no bundler or runtime package installation.
+- The estate process runs independently of Marinara. Keep all simulation jobs on the server. Use the existing Handy Adaptive and Chroma Likeness panels on the client. Hybrid mode disables the second hardware controller. Standalone Python and SQLite keep the Windows trial simple. Docker supports an always-on Unraid host. The UI is plain JavaScript with no bundler or runtime package installation.
 - Local play works without credentials. Model Lab separates the primary conversation route from the estate route. RedPill, NanoGPT and a compatible local model host such as Glimmer can be selected. Model IDs in the lab are presets, and may need adjustment. The benchmark and budget planner are historical planning aids.
 - Experience accumulates in the save through decisions, instructions, corrections, memories, journals, practice, bonds and ratings. No weights are updated. Scripted activity and model-driven turns coexist. Model output alone cannot grant a grade, permission or privilege.
 - The image route is separately configured. Studio uses authorized identity references, optional wardrobe information and feedback. The standalone adapter uses its own configuration and queue. Chroma Likeness, ComfyUI and the Handy Adaptive trainer are separate projects.
@@ -46,7 +50,9 @@ The next useful step is a **live resident decision trial**. The full simulation 
 | Routing, forms, rendering and styles | [script order](static/index.html), [navigation](static/main.js), [actions](static/events.js), [pages](static/pages.js), [styles](static/design.css) | [Main browser test](tests/browser.py) |
 | House UI, character maker and Academy | [life.js](static/life.js), [workshop.js](static/workshop.js), [house.js](static/house.js) | [Workshop](tests/life_browser.py), [rituals](tests/house_browser.py) |
 | Device controller, preview and motion generation | [handy.py](handy.py), [handy.js](static/handy.js), [plan.js](static/plan.js), [synth.js](static/synth.js), [charstyle.js](static/charstyle.js) | [Device service](tests/test_handy.py), [motion plans](tests/plans.mjs) |
-| Two-tab Marinara exchange | [estate bridge](static/bridge.js), [companion source](marinara/extension.js), [builder](marinara/build.py) | [Companion round trip](tests/companion.py) |
+| Estate tab, roleplay, location pins and tracker memories | [Extension](marinara/extension.js), [styles](marinara/extension.css), [manifest](marinara/manifest.json) | [Browser fixture](tests/hybrid_browser.py) |
+| CORS, narrow server commands, key rotation, projection | [Server](app.py), [bridge](hybrid.py), [Compose](compose.yaml) | [Bridge tests](tests/test_hybrid.py) |
+| Legacy two-tab Marinara exchange | [estate bridge](static/bridge.js), [companion source](marinara/extension.js), [builder](marinara/build.py) | [Companion round trip](tests/companion.py) |
 
 ## Follow one turn
 
@@ -60,7 +66,7 @@ The next useful step is a **live resident decision trial**. The full simulation 
 
 ### Persistence and failure cases
 
-- `DEVOTION_DATA/estate.sqlite3` defaults to `data/estate.sqlite3` under the app, or `/data/estate.sqlite3` inside the container. The `world` table holds JSON. Other tables hold media, saves, configuration and the current Lab run. Provider keys are stored on the server. Backups contain them.
+- `DEVOTION_DATA/estate.sqlite3` defaults to `data/estate.sqlite3` under the app, or `/data/estate.sqlite3` inside the container. The `world` table holds JSON. The bridge table keeps the random installation ID, paired origin and key digest outside game checkpoints. Other tables hold media, saves, configuration and the current Lab run. Provider keys are stored on the server. Backups contain them.
 - `social.migrate` handles both startup and checkpoint restore. The resident initialization functions must remain safe on repeated calls. Include fixtures for old saves and newly created residents. A partially completed mentored lesson from Prototype 3 lacks attendance data and is treated as coached during migration.
 - Changes to the model endpoint or ID switch decisions to Local on demand. Restore disables the automatic clock and background generation. Stop cancels local work. A request already accepted externally may complete there. Restart cancels outstanding decision requests and preserves staged actions.
 - An automatic tick defers for up to 180 seconds from decision queueing. A manual time change or a request that outlasts the grace period can still supersede the decision. A failed or malformed response can lead to a labeled fallback. A failed secondary writer uses local dialogue while keeping the primary AI action. Do not interpret a completed fallback as a successful provider test.

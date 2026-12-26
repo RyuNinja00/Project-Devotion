@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 import engine as V
 import estate as E
 import handy
+import hybrid
 import lab
 import scenes
 
@@ -27,7 +28,7 @@ HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "3.0.0-prototype.5"
+VERSION = "3.0.0-prototype.6"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -73,6 +74,7 @@ def init():
         """)
         if not c.execute("select count(*) from world").fetchone()[0]:
             save(c, E.fresh())
+        hybrid.init(c)
         lab.stop(c, restart=True)
         s = V.S.migrate(load(c))
         V.agency.end_run(s, "The server restarted. Start a new run to continue.")
@@ -91,7 +93,7 @@ def init():
 
 
 def view(c, s):
-    return V.public(c, s, VERSION)
+    return {**V.public(c, s, VERSION), "bridge": hybrid.status(c)}
 
 
 def action(c, s, d):
@@ -110,6 +112,7 @@ def control(token, d):
         return HANDY.stop()
     if op == "status":
         return HANDY.summary()
+    E.require(not hybrid.origin(), "Use Handy Adaptive inside Marinara.")
     if op == "ack":
         E.require(d.get("confirmed") is True, "Verify the physical stop first.")
         return HANDY.acknowledge()
@@ -235,6 +238,13 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(content, bytes):
             content = encode(content).encode()
         self.send_response(status)
+        if getattr(self, "bridge_origin", ""):
+            self.send_header("Access-Control-Allow-Origin", self.bridge_origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "POST")
+            self.send_header(
+                "Access-Control-Allow-Headers", "Authorization, Content-Type"
+            )
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.send_header("Content-Type", mime)
@@ -284,13 +294,56 @@ class Handler(BaseHTTPRequestHandler):
             + ("; Secure" if os.getenv("DEVOTION_HTTPS") == "1" else ""),
         )
 
+    def bridge(self):
+        host = hybrid.origin()
+        if not host or self.headers.get("Origin") != host:
+            return self.send(403, {"error": "Unconfigured Marinara origin."})
+        self.bridge_origin = host
+        if self.command == "OPTIONS":
+            return self.send(204, b"")
+        if (
+            self.command != "POST"
+            or self.headers.get_content_type() != "application/json"
+        ):
+            return self.send(405, {"error": "Use a JSON POST."})
+        n = int(self.headers.get("Content-Length", "0"))
+        E.require(0 < n <= 8192, "Invalid command length.")
+        d = json.loads(self.rfile.read(n))
+        E.require(isinstance(d, dict), "Invalid command.")
+        with db() as c:
+            estate = hybrid.authorize(c, self.headers.get("Authorization", ""))
+            if not estate:
+                return self.send(401, {"error": "Pair again using a valid Estate key."})
+            s = load(c)
+            if d.get("op") != "read":
+                if d.get("estate") != estate or d.get("revision") != s["revision"]:
+                    return self.send(
+                        409,
+                        {"error": "The estate changed. Refresh before trying again."},
+                    )
+                hybrid.execute(c, s, d)
+                save(c, s)
+            reply = hybrid.snapshot(s, estate)
+        self.send(200, reply)
+
     def handle_api(self):
         url = urlsplit(self.path).path
+        if url == "/bridge":
+            return self.bridge()
+        if self.command == "OPTIONS":
+            return self.send(404, {})
         post = self.command == "POST"
         if not post and (url == "/" or url.startswith("/static/")):
             path = (STATIC / ("index.html" if url == "/" else url[8:])).resolve()
             if path.parent != STATIC.resolve() or not path.is_file():
                 return self.send(404, {})
+            if (
+                path.name
+                in {"estate.png", "vivian.png", "elena.png", "claire.png", "jade.png"}
+                and hybrid.origin()
+                and self.headers.get("Origin") == hybrid.origin()
+            ):
+                self.bridge_origin = hybrid.origin()
             mime = (
                 {
                     ".js": "text/javascript",
@@ -323,6 +376,11 @@ class Handler(BaseHTTPRequestHandler):
         token = self.session()
         if SESSIONS.get(token, 0) <= time.time():
             return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/bridge-key":
+            with db() as c:
+                reply = hybrid.manage(c, d.get("op"))
+                save(c, load(c))
+            return self.send(200, reply)
         if post and url == "/decision-preview":
             with db() as c:
                 return self.send(
@@ -403,6 +461,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": "Request failed. Check the local server log."})
 
     do_POST = do_GET
+    do_OPTIONS = do_GET
 
 
 class Server(ThreadingHTTPServer):

@@ -1,4 +1,4 @@
-"""Use the original Git tree to test P3 and P4 database upgrade in a temporary directory."""
+"""Use the original Git tree to test P3 through P5 database upgrade in a temporary directory."""
 
 import io
 import os
@@ -19,16 +19,24 @@ P3_TREE = "0a7443b2d825d793ad9c9eb37b4a5b91cff4c295"
 P4_TREE = "81b23c0fc25e9a95b3fc8a1b7dcddf3ae1f04104"
 
 
+P5_TREE = "f146fc75f66d924c87a7c5282aa72611c1f95a6b"
+
+
 def exercise(root, version):
     data = root / "sample"
     try:
         archive = subprocess.check_output(
-            ["git", "archive", "--format=zip", (P3_TREE if version == 3 else P4_TREE)],
+            [
+                "git",
+                "archive",
+                "--format=zip",
+                {3: P3_TREE, 4: P4_TREE, 5: P5_TREE}[version],
+            ],
             cwd=app.ROOT,
         )
     except (FileNotFoundError, subprocess.CalledProcessError) as error:
         raise SystemExit(
-            "This optional migration test requires Git and a full clone of Project-Devotion with the Prototype 3 and 4 trees."
+            "This optional migration test requires Git and a full clone of Project-Devotion with the Prototype 3 through 5 trees."
         ) from error
     prior = root / ("prototype" + str(version))
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
@@ -53,7 +61,7 @@ with app.db() as c:
     act("lesson",id=i,brief="Wait by the door.",skill="Service",mentor="vivian",duration=2)
     act("advance",hours=1)
     assert s["tasks"][0]["done"]==1
-    if sys.argv[1]=="4":
+    if sys.argv[1] in ('4','5'):
         import agency
         s["agency"]["projects"]["jade"]=dict(title="A winter garden",room="Atelier",updated=19,steps=[dict(at=19,body="Plant violets.")])
         s["agency"]["auto"]=False
@@ -80,13 +88,13 @@ with app.db() as c:
         assert s["drafts"][0]["data"]["voice"] == "Wry"
         assert s["tasks"][0]["coached"] and s["tasks"][0]["done"] == 1
         assert s["agency"]["mode"] == "Local"
-        if version == 4:
+        if version >= 4:
             assert not s["agency"]["auto"]
             assert s["agency"]["projects"]["jade"]["title"] == "A winter garden"
             assert V.agency.current(s)
         assert s["agency"]["threads"] == [] and not s["agency"]["run"]
         V.action(c, s, dict(action="advance", hours=1))
-        if version == 4:
+        if version >= 4:
             assert s["agency"]["records"][0]["status"] == "Done"
         V.action(
             c, s, dict(action="review", task=s["tasks"][0]["id"], result="approve")
@@ -114,6 +122,6 @@ with app.db() as c:
 
 
 if __name__ == "__main__":
-    for v in (3, 4):
+    for v in (3, 4, 5):
         with tempfile.TemporaryDirectory() as tmp:
             exercise(Path(tmp), v)

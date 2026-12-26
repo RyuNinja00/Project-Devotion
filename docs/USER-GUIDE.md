@@ -1,6 +1,8 @@
 # Using Project Devotion
 
-[Home](../README.md) · [Install or update](../INSTALL.md) · [New in Prototype 5](PROTOTYPE-5.md) · [AI decisions](PROTOTYPE-4.md) · [Residents](HOUSE-LIFE.md) · [Models and Studio](MODELS.md)
+[Home](../README.md) · [Install or update](../INSTALL.md) · [Marinara and Unraid](PROTOTYPE-6.md) · [Prototype 5](PROTOTYPE-5.md) · [AI decisions](PROTOTYPE-4.md) · [Residents](HOUSE-LIFE.md) · [Models and Studio](MODELS.md)
+
+In **Marinara → Home → Estate**, select a resident or answer an invitation. Open a roleplay chat and click **♜ Estate** for scene updates, tracker memories and room photos. Use **Admin ↗** for the estate tools described below.
 
 On a computer, use the left sidebar. On a phone, open **More** or the menu at the top. The clock shows **estate time**. It can advance even when you are away if you have selected a speed and left the server running.
 
@@ -93,11 +95,12 @@ Leave secrets out of public roles and personality fields. A selected provider ma
 ## Other connections
 
 - **Model Lab** lets you try a scripted blind demo without an account. For a live audition, save connections, select a suite and check the request count before starting. The audition does not switch your estate route. [Comparison and routing](PROTOTYPE.md#compare-providers-and-choose-routes)
-- **Marinara** exports a reviewed scene to a particular chat. Install only the [companion ZIP](../static/Devotion-Marinara.zip), open Devotion from the extension, then confirm both tabs. [Complete pairing guide](PROTOTYPE.md#install-in-marinara-engine)
-- **Handy** supports offline previews and script export. Choose the resident and pattern, then **Build pass → Preview**. Optional imports are temporary in that tab. Live operation requires its own manual check and start. Read [device setup, testing and recovery](HANDY.md) before connecting hardware.
+- **Marinara** issues and revokes pairing keys for the [Estate tab](PROTOTYPE-6.md). Only the older two-tab workflow uses the legacy message exchange.
+- **Handy Adaptive in Marinara** owns hardware in hybrid mode. Use its STOP control directly.
+- **Standalone Handy** supports offline previews and script export. Choose the resident and pattern, then **Build pass → Preview**. Optional imports are temporary in that tab. Live operation requires its own manual check and start. Read [device setup, testing and recovery](HANDY.md) before connecting hardware.
 
 ## Pause, save and come back
 
-**Stop** pauses the estate, switches the clock to manual, cancels pending local work and requests a device stop. In chat, sending just **red**, **stop** or **safeword** also pauses the estate. An already dispatched provider request can still incur a charge. For any unconfirmed hardware stop, check the device directly. **Resume** does not restart a live pass. Select a clock speed again if needed.
+**Stop** pauses the estate, switches the clock to manual and cancels pending local work. It only requests a device stop for Devotion’s standalone controller. In Devotion chat, sending just **red**, **stop** or **safeword** also pauses the estate. An already dispatched provider request can still incur a charge. For any unconfirmed hardware stop, check the device directly. **Resume** does not restart a live pass. Select a clock speed again if needed.
 
 Changes save automatically. **Vault** makes optional checkpoints. Restoring one rolls back the entire estate and makes a safety copy. Keep a free slot out of 24. On restore the clock is manual and AI decisions need re-enabling. For a private backup outside the app, see [backup and recovery](HOSTING.md#backups).
