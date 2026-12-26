@@ -106,6 +106,8 @@ def fresh():
            jobs=[],paused=False,seed=random.randrange(1<<30))
     for row in CAST:
         add_resident(s,resident(*row,photo=image_record("/static/"+row[0]+".png","Arrival portrait")))
+    for i in ("vivian","elena"):
+        s["people"][i]["photos"].append(image_record("/static/library.png","A lesson in timing",meta={"ids":["vivian","elena"],"room":"Library"}))
     pair(s,"vivian","elena").update(trust=70,warmth=58)
     pair(s,"jade","claire").update(trust=59,warmth=72)
     pair(s,"vivian","jade")["tension"]=48
@@ -116,6 +118,7 @@ def fresh():
     event(s,"An invitation to play","Jade left a handwritten challenge on the hall table.",["jade"],"Great hall",kind="Note")
     event(s,"A lesson in timing","Vivian has agreed to help Elena with the evening greeting.",["vivian","elena"],"Library",
         [["elena","Do I wait for the nod, or count to three?"],["vivian","Wait for the nod. The point is to notice the person in front of you."]],"Encounter")
+    s["events"][0]["illustration"]="/static/library.png"
     return s
 
 def profile(s,d):

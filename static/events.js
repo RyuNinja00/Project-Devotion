@@ -1,0 +1,187 @@
+function dataOf(f){
+ const rec=Object.fromEntries(new FormData(f))
+ f.querySelectorAll('[type=checkbox]').forEach(el=>rec[el.name]=el.checked)
+ f.querySelectorAll('[type=number],[type=range]').forEach(el=>rec[el.name]=Number(el.value))
+ return rec
+}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function asData(file){
+ return new Promise((ok,no)=>{let rd=new FileReader();rd.onload=()=>ok(String(rd.result).split(',')[1]);rd.onerror=()=>no(Error('Could not read image.'));rd.readAsDataURL(file)})
+}
+function userError(e){
+ if(modal.open){
+  modal.querySelector('.error')?.remove()
+  modal.insertAdjacentHTML('afterbegin',`<div class="error">${h(e.message)}</div>`);modal.scrollTop=0
+ }else toast(e.message)
+}
+document.addEventListener('input',e=>{
+ if(e.target.form)e.target.form.classList.add('dirty')
+})
+document.addEventListener('change',async e=>{
+ const el=e.target
+ if(el.form?.getAttribute('id')==='lesson'&&['skill','id'].includes(el.name))changeGuide()
+ if(el.name==='card'&&el.files[0]){
+  try{
+   if(el.files[0].size>2000000)throw Error('Please use a JSON card under 2 MB.')
+   const card=JSON.parse(await el.files[0].text()),d=card.data||card
+   const fields={name:d.name,traits:d.personality||d.description,look:d.appearance||'',greeting:d.first_mes,...d.extensions?.devotion}
+   for(const k of ['name','traits','look','greeting','role','age','interests','limits','goal','outfit',...Object.keys(s.disciplines)])if(fields[k]!=null)el.form.elements[k].value=fields[k]
+   el.form.querySelector('[name="age"]').focus()
+  }catch(ex){userError(Error('Invalid character JSON. Check file size and format.'))}
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.id==='message'){e.preventDefault();e.target.form.requestSubmit()}
+})
+document.addEventListener('submit',async e=>{
+ e.preventDefault()
+ const f=e.target,k=f.getAttribute('id'),d=dataOf(f)
+ if(f.dataset.wait)return
+ f.dataset.wait='1'
+ try{
+  if(k==='login'){await send('/login',d);return await refresh(true)}
+  if(k==='send'){
+   const key=tid()
+   await act('chat',{thread:thread||who,message:d.message},false)
+   drafts[key]='';f.reset();render();$('#message')?.focus();return
+  }
+  if(k==='person'){
+   delete d.card
+   if(showForm)d.id=showForm
+   else d.skills=Object.fromEntries(Object.keys(s.disciplines).map(x=>[x,d[x]]))
+   const id=await act('profile',d,false);go('Residents',id);return
+  }
+  if(k==='meet'){
+   const id=await act('encounter',d)
+   if(s.events.some(x=>x.id===id))detail(id)
+   else {modal.close();toast('The residents wanted a private conversation.')}
+   return
+  }
+  if(k==='lesson'){d.duration=Number(d.duration);await act('lesson',d,false);go('Academy',d.id);return}
+  if(k==='review'){d.result=e.submitter.value;await act('review',d,false);go('Academy',who);return}
+  if(k==='upload'){
+   if(!d.file?.size||d.file.size>8388608)throw Error('Choose an image up to 8 MB.')
+   const img=new Image();const src=URL.createObjectURL(d.file)
+   try{img.src=src;await img.decode()}finally{URL.revokeObjectURL(src)}
+   const id=await act('upload',{id:who,label:d.file.name.slice(0,100),confirmed:d.confirmed,data:await asData(d.file)})
+   photo(id);return
+  }
+  if(k==='camera'){await act('render',{...d,id:who});studioTab='Queue';render();toast('Photo queued');return}
+  if(k==='config'){d.refs=Number(d.refs);if(Boolean(d.image_mode!=='Off')&&(!d.image_model||!d.image_url))throw Error('Provide the image server and model.')}
+  if(k==='settings')d.speed=Number(d.speed)
+  if(k==='invite')d.room=s.location
+  if(k==='outfit'||k==='pace')d.id=who
+  if(k==='rate'){d.id=who;d.photo=anchor;d.rating=Number(d.rating);d.op='rate'}
+  const action=({invite:'move',rate:'photo'})[k]||k||f.classList[0]
+  await act(action,d);modal.close();toast('Saved')
+ }catch(ex){userError(ex)}
+ finally{delete f.dataset.wait}
+})
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-op]')
+ if(!b)return
+ const op=b.dataset.op,v=b.dataset.v
+ try{
+  if(op==='close')return modal.close()
+  if(op==='menu')return openBox('Project Devotion',`<div class="mobileMenu">${navigation.map(n=>btn(n,n,'nav',n,'flat')).join('')}${btn('logout','Sign out','logout','','flat')}</div>`)
+  if(op==='logout'){await send('/logout',{});drafts={};page='Estate';login();return}
+  if(op==='nav')return go(v)
+  if(op==='pick'){who=v;render();return}
+  if(op==='profile')return go('Residents',v)
+  if(op==='studio')return go('Studio',v)
+  if(op==='chat')return go('Messages',v)
+  if(op==='group'){go('Messages');thread='house';render();return}
+  if(op==='profileTab'){profileTab=v;return render()}
+  if(op==='studioTab'){studioTab=v;return render()}
+  if(op==='filter'){filter=v;return render()}
+  if(op==='logType'){logType=v;return render()}
+  if(op==='event')return detail(v)
+  if(op==='edit'||op==='new'){showForm=v;return edit(person(v)||{})}
+  if(op==='visit'){await act('visit',{room:v});return}
+  if(op==='meet'||op==='pair'){meet();if(v)$('#meet [name=b]').value=v;return}
+  if(op==='choice'){const [event,choice]=v.split('|');await act('choice',{event,choice});modal.close();toast('Direction recorded');return}
+  if(op==='advance'){
+   openBox('Advance the clock',notes('Residents will move, practice and meet. Background options in Settings can send generation requests.')+`<div class="duo">${[1,2,4,8,12,24].map(n=>B('+'+n+' h · '+T(s.time+n),'step',n)).join('')}</div>`)
+   return
+  }
+  if(op==='step'){await act('advance',{hours:Number(v)});modal.close();return}
+  if(op==='stop'||op==='resume'){silence();await act(op);modal.close();return}
+  if(op==='jobs'){go('Studio');studioTab='Queue';return render()}
+  if(op==='suggest'){
+   const idea=s.suggestions[v];lesson(idea.skill);$('#lesson textarea').value=idea.brief;return
+  }
+  if(op==='lesson')return lesson()
+  if(op==='lessonSkill')return lesson(v)
+  if(op==='review')return review(v)
+  if(op==='withdraw'){if(confirm('Withdraw this assignment?')){await act('review',{task:v,result:'withdraw'});modal.close()}return}
+  if(op==='pin'){
+   const msg=s.chats[who].find(x=>x.id===v)
+   openBox('Remember this',`<form class="memory"><input type="hidden" name="id" value="${who}">${area('Edit the detail to keep in this resident’s memory','text',msg.body.slice(0,800),800,'required')}${submit('Pin memory')}</form>`);return
+  }
+  if(op==='forget'){const [id,remove]=v.split('|');if(confirm('Forget this note?'))await act('memory',{id,remove});return}
+  if(op==='rule'){if(confirm('Remove this instruction from active rules?'))await act('forgetRule',{id:who,item:v});return}
+  if(op==='upload'){
+   openBox('Import for '+h(P().name),`<form id="upload">${input('Solo PNG, JPEG or WebP · up to 8 MB','file','','file','accept="image/png,image/jpeg,image/webp" required')}${check('This is a fully dressed fictional adult I may use.','confirmed')}${submit('Import portrait')}</form>`);return
+  }
+  if(op==='editOutfit')return outfit(v)
+  if(op==='wear'){await act('wear',{id:who,item:v});return}
+  if(op==='photo')return photo(v)
+  if(['primary','angle','star','wardrobe','delete'].includes(op)){
+   if(op==='delete'&&!confirm('Remove this photo from the current gallery?'))return
+   await act('photo',{op,id:who,photo:v})
+   if(op==='delete')modal.close();else photo(v);return
+  }
+  if(op==='preview'){
+   const p=await act('preview',{id:who,...dataOf($('#camera'))},false)
+   openBox('Photograph preview',notes(p.prompt)+meta(p.refs.length+' reference images')+`<div class="references">${p.refs.map(src=>image({src})).join('')}</div>`);return
+  }
+  if(op==='stage'){
+   const entry=s.events.find(t=>t.id===v)
+   go('Studio',entry.who[0])
+   if(entry.room)$('#camera [name=room]').value=entry.room
+   if(entry.who[1])$('#camera [name=partner]').value=entry.who[1]
+   $('#camera [name=pose]').value='Relaxed candid photograph';$('#camera').classList.add('dirty');return
+  }
+  if(op==='probe'){
+   if($('#config')?.classList.contains('dirty'))throw Error('Save connections before testing.')
+   await act('probe',{kind:v});toast('Test queued. See Generation queue.');return
+  }
+  if(op==='cancel'||op==='retry'){await act(op,{job:v});return}
+  if(op==='restore'||op==='removeSave'){
+   if(confirm(op==='restore'?'Create a safety copy and restore this save?':'Permanently delete this checkpoint?')){
+    drafts={};await act(op,{save:v},false);go(op==='restore'?'Estate':'Vault')
+   }return
+  }
+  if(op==='play'){
+   silence();let start=performance.now()
+   drawing=setInterval(()=>{
+    const t=(performance.now()-start)/1000
+    if(!$('#cursor')||t>=30||s?.paused)return silence()
+    $('#cursor').style.left=rhythm(t,Number($('#pace input').value),P())+'%'
+   },40);return
+  }
+  if(op==='silence')return silence()
+  if(op==='script'){
+   const pace=Number($('#pace input').value)
+   download(P().name+'-practice.funscript',{version:'1.0',inverted:false,range:90,actions:Array.from({length:301},(_,i)=>({at:i*100,pos:rhythm(i/10,pace,P())}))});return
+  }
+  if(op==='export'){
+   const r=P()
+   download(r.name+'-card.json',{spec:'chara_card_v2',spec_version:'2.0',data:{
+    name:r.name,description:r.look,personality:r.traits,first_mes:r.greeting,scenario:r.goal,mes_example:'',alternate_greetings:[],tags:[],creator:'Project Devotion',character_version:'2',creator_notes:'',system_prompt:'',post_history_instructions:'',
+    extensions:{devotion:{age:r.age,role:r.role,look:r.look,goal:r.goal,limits:r.limits,interests:r.interests,outfit:r.outfits[r.wear].text,...r.skills}}}})
+  }
+ }catch(ex){userError(ex)}
+})
+async function boot(){
+ try{
+  if(location.hash){const password=location.hash.slice(1);history.replaceState({},'',location.pathname);await send('/login',{password})}
+  await refresh(true)
+ }catch(e){login();if(!e.message.includes('Sign in'))userError(e)}
+ setInterval(()=>{if(s&&!document.hidden&&!busy)refresh().catch(e=>{if(s)toast(e.message)})},2600)
+}
+boot()
+

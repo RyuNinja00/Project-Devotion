@@ -15,10 +15,11 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 import estate as E
+import engine as V
 
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get("DEVOTION_DATA",ROOT/"data"))
-VERSION="1.0.0"
+VERSION="2.0.0"
 LOCK=threading.RLock()
 SESSIONS={}
 FAILURES={}
@@ -50,10 +51,57 @@ def init():
         """)
         if not c.execute("select count(*) from world").fetchone()[0]:
             save(c,E.fresh())
+        s=V.S.migrate(load(c))
+        if not s['clock']:s['clock']=time.time()
+        for j in V.pending(s):
+            if j["status"]=="Working":
+                j.update(status="Failed",error="Interrupted by restart. Verify the provider before retrying.")
+        save(c,s)
 def view(c,s):
-    return dict(**s,release=VERSION,rooms=E.ROOMS,disciplines=E.SKILLS)
-def action(c,s,d):
-    return E.basic(s,d.get("action"),d)
+    return V.public(c,s,VERSION)
+action=V.action
+
+def update_time(now):
+    with db() as c:
+        s=load(c)
+        speed=s["speed"]
+        if not speed or s["paused"]:return
+        elapsed=(now-s["clock"])*speed/3600
+        if elapsed<1:return
+        V.simmer(c,s,min(int(elapsed),48))
+        s["clock"]=now if elapsed>=48 else s["clock"]+int(elapsed)*3600/speed
+        save(c,s)
+def run_job():
+    with db() as c:
+        s=load(c)
+        j=next((j for j in reversed(s["jobs"]) if j["status"]=="Queued"),None)
+        if not j:return False
+        j["status"]="Working"
+        save(c,s)
+    try:
+        with db() as c:cfg,args=V.work(c,s,j)
+        res=V.perform(j,cfg,args)
+        with db() as c:
+            latest=load(c)
+            target=next((k for k in latest["jobs"] if j["id"]==k["id"]),None)
+            if target and target["status"]=="Working":
+                V.finish(c,latest,target,res)
+                save(c,latest)
+    except Exception as ex:
+        with db() as c:
+            latest=load(c)
+            for k in latest["jobs"]:
+                if k["id"]==j["id"] and k["status"]=="Working":
+                    k.update(status="Failed",error=str(ex)[:240] if type(ex) is ValueError else "Unexpected provider response. Check the selected API format.")
+            save(c,latest)
+    return True
+def runner(clock=False):
+    while True:
+        try:
+            if clock:update_time(time.time())
+            elif run_job():continue
+        except Exception:traceback.print_exc()
+        time.sleep(5 if clock else .75)
 
 class Handler(BaseHTTPRequestHandler):
     server_version="Devotion"
@@ -121,6 +169,8 @@ class Handler(BaseHTTPRequestHandler):
         if (post and url!="/action") or (not post and url!="/state"):return self.send(404,{})
         with db() as c:
             s=load(c)
+            if not post and self.headers.get("X-Revision")==str(s["revision"]):
+                return self.send(200,{"unchanged":True})
             result=None
             if post:
                 result=action(c,s,d)
@@ -147,6 +197,7 @@ def start():
         sys.exit("Set DEVOTION_PASSWORD to at least 12 characters for LAN access.")
     init()
     server=Server((LOCAL,PORT),Handler)
+    for clock in (True,False):threading.Thread(target=runner,args=(clock,),daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/"
     print(f"Project Devotion {VERSION} on {LOCAL}:{server.server_port}",flush=True)
     if not os.getenv("DEVOTION_PASSWORD"):
