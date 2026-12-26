@@ -1,4 +1,4 @@
-# Version 3.0 Prototype 4 test notes
+# Version 3.0 Prototype 5 test notes
 
 [Developer handoff](../HANDOFF.md) · [Installation](../INSTALL.md) · [Version recovery](history/README.md)
 
@@ -10,9 +10,9 @@ The default check is suitable for a downloaded ZIP. Use Python 3.11+ from the pr
 python3 tools/check.py
 ```
 
-This compares the packaged Marinara extension against its sources, runs the Python tests and simulates 14 days of decisions. Temporary data and simulated providers are used. No live model or hardware credentials are needed.
+This compares the packaged Marinara extension against its sources, runs the Python tests and simulates two 14-day estates, one with direct pair actions and one with invitations. Temporary data and simulated providers are used. No live model or hardware credentials are needed.
 
-For the complete suite, use a full Git clone with Node 24 available. The migration check reads the pinned Prototype 3 tree from Git. Install Playwright in a development Python environment, then run the following.
+For the complete suite, use a full Git clone with Node 24 available. The migration check reads the pinned Prototype 3 and 4 trees from Git. Install Playwright in a development Python environment, then run the following.
 
 ```sh
 python3 -m pip install playwright
@@ -22,7 +22,7 @@ python3 tools/check.py --full
 
 The complete suite adds the migration check, JavaScript syntax, motion tests and five browser suites. Set `CHROMIUM` if using another local Chromium executable. The reference environment used Python 3.12.16, Node 24.24.0 and Playwright 1.62.0 on Linux. A single signed-out 401 during the main browser test is expected.
 
-To repeat only the upgrade from an old estate, run `python3 tests/upgrade_p3.py`. It creates a disposable Prototype 3 database, upgrades it, verifies an active lesson across a restart and restores a checkpoint. To regenerate the four user guide images with the bundled cast and a fresh offline session, run `python3 tools/guide_screens.py`. This replaces the screenshots in `docs/images`. Review the images before committing.
+To repeat only the upgrade from an old estate, run `python3 tests/upgrade_p3.py`. It creates disposable Prototype 3 and 4 databases, upgrades both, verifies an active lesson across a restart and restores a checkpoint. To regenerate the four user guide images with the bundled cast and a fresh offline session, run `python3 tools/guide_screens.py`. This replaces the screenshots in `docs/images`. Review the images before committing.
 
 
 ## Repeatable checks
@@ -33,7 +33,7 @@ From the extracted directory use Python 3.11 or newer.
 python -m unittest discover -s tests -v
 ```
 
-The 129 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
+The 152 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
 
 The device tests use an in-process Handy service double. They check the REST envelope, read-only preflight, firmware and capability gates, stroke and speed limits, initiating-tab ownership, single-use permits, lost Play replies, quota handling, buffering, starvation, missing heartbeats during blocked requests, urgent and final stops, unconfirmed stop handling and estate safewords.
 
@@ -70,6 +70,18 @@ The 23 new decision tests cover profile and memory sensitivity, actual lesson an
 Run `python tests/decision_soak.py` for a deterministic two-week simulation. A test double selects from real opportunities. With a limit of eight decisions per day and optional pair dialogue on, all 112 decisions completed across the four residents, including 37 shared writing calls. Eleven action types occurred. This measures the scheduler and effects. Live providers can return very different distributions.
 
 An upgrade check created a disposable estate with the released Prototype 3 package. It included a new resident, edited goal, private memory, saved draft, partially completed mentored assignment and checkpoint. Prototype 4 loaded the data, finished and approved the assignment, retained the result across a restart and restored the original checkpoint with AI decisions disabled.
+
+## Prototype 5
+
+The 129 original backend checks passed on the unmodified Prototype 4 checkout. The [23 new checks](../tests/test_invitations.py) bring the count to 152. They cover independent acceptance, counteroffers, decline, expiry, one-time rehearsal effects, player follow-up, social settings, privacy, reset, stale bonds, long diaries, clock grace, missed appointments, bounded runs, restart, cancellation and malformed replies.
+
+The [decision browser test](../tests/decision_browser.py) exercises the new Invitations page with two independent turns and a counteroffer, a scheduled match, a private draft and server-run controls. It checks 320, 390 and 1400 CSS pixel widths. To regenerate the invitation example, point `SHOTS` at an existing temporary folder before running this test. Review `p5-invitations.png` and copy it to `docs/images/invitations.png`.
+
+The [simulated model](../tests/decision_soak.py) chooses from legal options using a fixed random seed. The invitation run deliberately favors responding to notes. Over 14 days it issued 112 decisions, including 24 offers, 18 counteroffers, 10 acceptances and 14 declines. All ten appointments were kept. Ten optional dialogue requests were issued. The companion direct-pair run issued 112 decisions and 40 dialogue requests. Its last choice was due after the end of the two weeks. These results measure transitions and request counts. They cannot predict how often a real writer accepts or declines.
+
+A separate local stress check filled all 16 resident slots, advanced 30 days at a daily allowance of 16 and verified unique active invitation membership at the end of each day.
+
+The historical database test imports the actual pinned trees. It checks an active mentored lesson, progress, draft, private memory, edited profile, restart and checkpoint recovery in each version. The Prototype 4 case also verifies that a staged decision remains executable and a project survives the upgrade. The AI upgrade test checks that invitations stay off until selected.
 
 ## Release verification scope
 

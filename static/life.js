@@ -102,7 +102,12 @@ function houseLife() {
         `<div class="row wraprow">${btn("Clock", clockName(), "life-clock")}${btn("next", "Advance", "advance", "", "gold")}</div>`,
       ) +
       lifeTabs() +
-      (decisionTab === "Decisions" ? decisionFeed() : projectPage())
+      runBanner() +
+      (decisionTab === "Decisions"
+        ? decisionFeed()
+        : decisionTab === "Invitations"
+          ? invitationPage()
+          : projectPage())
     );
   }
   const x = s.life,
@@ -126,7 +131,8 @@ function houseLife() {
       `<div class="row wraprow">${btn("Clock", clockName(), "life-clock")}${btn("next", "Advance", "advance", "", "gold")}</div>`,
     ) +
     lifeTabs() +
-    `<section class="lifeSummary panel"><div class="spread wraprow"><div>${meta("Since " + stamp(x.since))}<h3>${s.time === x.since ? "A fresh page" : s.time - x.since + (s.time - x.since === 1 ? " estate hour later" : " estate hours later")}</h3></div>${B("Mark caught up", "life-read", "", "flat")}</div><div class="lifeStats">${stats}</div></section>${decisionBanner()}
+    runBanner() +
+    `<section class="lifeSummary panel"><div class="spread wraprow"><div>${meta("Since " + stamp(x.since))}<h3>${s.time === x.since ? "A fresh page" : s.time - x.since + (s.time - x.since === 1 ? " estate hour later" : " estate hours later")}</h3></div>${B("Mark caught up", "life-read", "", "flat")}</div><div class="lifeStats">${stats}</div></section>${decisionBanner()}${invitationDigest()}
  <div class="columns homeBottom"><div>${section("For your attention", badge(x.cadence))}
  ${letters.map(requestCard).join("") || panel("The writing desk", notes(x.cadence === "Off" ? "Requests are off. Open the clock to change this." : "No invitations are waiting. Residents write during waking hours. Messages stay in their private conversations.") + btn("Clock", "Set the routine", "life-clock"))}
  ${older.length ? `<details class="letterArchive"><summary>Earlier and deferred requests · ${older.length}</summary>${older.map((z) => `<div class="line">${B(h(person(z.who[0]).name), "chat", z.who[0], "link")} ${tiny(z.status === "Open" ? "Returns " + stamp(z.visible) : z.status + " · " + stamp(z.at))}${notes(z.body)}</div>`).join("")}</details>` : ""}

@@ -3,6 +3,7 @@ import re
 import agency
 import characters
 import curriculum
+import invitations
 import life
 import manor
 from estate import (
@@ -16,6 +17,7 @@ from estate import (
     pair,
     person,
     require,
+    stamp,
     tick,
 )
 
@@ -365,7 +367,7 @@ def migrate(s):
         for t in s.get("tasks", []):
             if t.get("mentor") and t.get("done", 0):
                 t.setdefault("coached", True)
-    s.update(version=4)
+    s.update(version=5)
     agency.initialize(s)
     characters.initialize(s)
     life.initialize(s)
@@ -572,6 +574,10 @@ def context(s, i, public=False, query=""):
             for x in s.get("life", {}).get("letters", [])
             if x["who"][0] == i
         ][:2]
+        if "agency" in s:
+            facts["invitations"] = [
+                invitations.summary(s, x) for x in invitations.recall(s, i)
+            ]
         facts["recent decisions"] = agency.recent(s, i)[:2] if "agency" in s else []
         project = s.get("agency", {}).get("projects", {}).get(i)
         if project:
@@ -619,6 +625,48 @@ def offline(s, i, msg, shared=False):
     t = active(s, i)
     m = msg.lower()
     if not shared and "agency" in s:
+        if any(
+            word in m
+            for word in (
+                "invitation",
+                "your plans",
+                "your plan",
+                "planning",
+                "later today",
+            )
+        ):
+            rows = invitations.recall(s, i)
+            if "invitation" in m:
+                for item in s["agency"]["threads"]:
+                    t = item["created"]
+                    when = f"day {t // 24 + 1} · {t % 12 or 12}:00 {'pm' if t % 24 >= 12 else 'am'}"
+                    if i in item["who"] and when in m:
+                        rows = [item]
+                        break
+            if rows and ("invitation" in m or rows[0]["status"] in invitations.OPEN):
+                x = rows[0]
+                other = person(s, next(j for j in x["who"] if j != i))["name"]
+                if x["status"] == "Waiting":
+                    return (
+                        (
+                            "I owe " + other + " an answer."
+                            if x["to"] == i
+                            else "I’m waiting to hear from " + other + "."
+                        )
+                        + " "
+                        + x["notes"][-1]["body"]
+                    )
+                if x["status"] == "Booked":
+                    return (
+                        "I’m meeting "
+                        + other
+                        + " in the "
+                        + x["room"].lower()
+                        + " on "
+                        + stamp(x["when"])
+                        + "."
+                    )
+                return x["result"]
         project = s["agency"]["projects"].get(i)
         if project and "project" in m:
             return (

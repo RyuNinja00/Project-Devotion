@@ -124,6 +124,7 @@ def pack(facts, budget):
         "proposed next lesson",
     )
     many = (
+        "invitations",
         "recent decisions",
         "requests",
         "personal plans",

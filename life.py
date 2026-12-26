@@ -1,6 +1,7 @@
 """Local initiative, shared plans and the writing desk. No network or hardware calls."""
 
 import estate as E
+import invitations as I
 
 CADENCE = {"Quiet": (19,), "Normal": (10, 20), "Eager": (8, 12, 16, 20), "Off": ()}
 TITLES = {
@@ -136,7 +137,11 @@ def select_pair(s, available, rng):
     a = weighted(rng, available, lambda i: E.person(s, i)["sociability"])
     p = E.person(s, a)
     others = [
-        i for i in available if i != a and E.pair(s, a, i)["last"] <= s["time"] - 2
+        i
+        for i in available
+        if i != a
+        and E.pair(s, a, i)["last"] <= s["time"] - 2
+        and not ((x := I.live(s, a)) and i in x["who"])
     ]
     if not others:
         return None
@@ -156,7 +161,7 @@ def select_pair(s, available, rng):
 
 def propose(s, a, b, rng):
     plans = s["life"]["plans"]
-    if any(i in x["who"] for i in (a, b) for x in plans):
+    if not I.available(s, a, b) or any(i in x["who"] for i in (a, b) for x in plans):
         return
     p, q = E.person(s, a), E.person(s, b)
     bond = E.pair(s, a, b)
@@ -493,6 +498,7 @@ def ask(s, rng, steps, busy):
         intro = ""
     body = f"{s['title']}, " + (intro + " " if intro else "") + note
     deliver(s, r, who, kind, room, body, skill, brief)
+    return i
 
 
 def deliver(s, r, who, kind, room, body, skill, brief):
@@ -630,6 +636,7 @@ def hour(s, rng, busy, encounter, steps, carry_out):
                 bond["warmth"] = max(0, bond["warmth"] - 2)
                 bond["tension"] = max(0, bond["tension"] - 3)
                 bond["spark"] = max(0, bond["spark"] - 1)
+    I.maintain(s)
     if not 7 <= now % 24 < 23:
         return []
     busy.update(i for i, r in s["people"].items() if r["hold"] > now or replying(s, i))
@@ -652,9 +659,11 @@ def hour(s, rng, busy, encounter, steps, carry_out):
         x["plans"].remove(plan)
         for i in plan["who"]:
             free.remove(i)
-    before = set(free)
     carry_out(s, free, rng, steps)
-    busy.update(before.difference(free))
+    # Reserve the writer's hour before allocating incidental activities.
+    writer = ask(s, rng, steps, set(s["people"]) - set(free))
+    if writer:
+        free.remove(writer)
     results = []
     if x["social"]:
         candidates = [i for i in free if E.person(s, i)["sociability"]]
@@ -668,7 +677,14 @@ def hour(s, rng, busy, encounter, steps, carry_out):
             ):
                 q["room"] = p["room"]
                 results.append(encounter(s, a, b, rng))
-                if now % 3 == 1 or rng.random() < 0.12:
+                if (now % 3 == 1 or rng.random() < 0.12) and not (
+                    (
+                        s["agency"]["auto"]
+                        or s["agency"]["run"].get("state") == "Running"
+                    )
+                    and s["agency"]["mode"] == "AI"
+                    and I.enabled(s, [a, b])
+                ):
                     propose(s, a, b, rng)
                 free.remove(a)
                 free.remove(b)
@@ -679,6 +695,7 @@ def hour(s, rng, busy, encounter, steps, carry_out):
             if (r := E.person(s, i))["ambition"]
             and not waiting(s, i)
             and now - r["lastStudy"] >= 6
+            and not I.rehearsal_due(s, i, now)
             and ("encouraged" in r or rng.random() < r["ambition"] / 140)
         ]
         if ready:
@@ -692,5 +709,4 @@ def hour(s, rng, busy, encounter, steps, carry_out):
                 rng,
                 steps,
             )
-    ask(s, rng, steps, busy)
     return results

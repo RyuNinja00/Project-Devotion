@@ -89,6 +89,14 @@ document.addEventListener("submit", async (e) => {
       modal.close();
       return toast("The writer will leave the character in Drafts.");
     }
+    if (k === "mind-run") {
+      await act("beginRun", d, false);
+      modal.close();
+      decisionTab = "Decisions";
+      decisionFilter = "";
+      render();
+      return;
+    }
     if (k === "mind-settings") {
       d.selected = people()
         .filter((r) => d["resident-" + r.id])

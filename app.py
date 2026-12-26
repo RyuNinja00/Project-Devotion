@@ -27,7 +27,7 @@ HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "3.0.0-prototype.4"
+VERSION = "3.0.0-prototype.5"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -75,6 +75,7 @@ def init():
             save(c, E.fresh())
         lab.stop(c, restart=True)
         s = V.S.migrate(load(c))
+        V.agency.end_run(s, "The server restarted. Start a new run to continue.")
         if not s["clock"]:
             s["clock"] = time.time()
         for j in V.pending(s):
@@ -134,6 +135,11 @@ def update_time(now):
         elapsed = (now - s["clock"]) * speed / 3600
         if elapsed < 1:
             return
+        # Slow inference near a tick boundary used to invalidate every decision.
+        # Leave the clock anchor intact so the next tick catches up, with a hard cap.
+        job = V.agency.in_flight(s)
+        if job and job["at"] == s["time"] and now < job["payload"].get("graceUntil", 0):
+            return
         V.simmer(c, s, min(int(elapsed), 48))
         s["clock"] = now if elapsed >= 48 else s["clock"] + int(elapsed) * 3600 / speed
         save(c, s)
@@ -148,6 +154,10 @@ def run_job():
             default=None,
         )
         if not j:
+            if V.agency.playing(s) and not V.pending(s):
+                V.continue_run(c, s)
+                save(c, s)
+                return True
             return False
         j["status"] = "Working"
         save(c, s)
@@ -315,7 +325,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(401, {"error": "Sign in to your estate."})
         if post and url == "/decision-preview":
             with db() as c:
-                return self.send(200, V.agency.preview(load(c), d.get("id")))
+                return self.send(
+                    200,
+                    V.agency.preview(load(c), d.get("id"), d.get("socialTurn") is True),
+                )
         if post and url == "/prompt-preview":
             if V.is_stop(d.get("message")):
                 return self.send(200, {"stop": True})

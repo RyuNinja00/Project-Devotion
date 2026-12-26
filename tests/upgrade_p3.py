@@ -1,4 +1,4 @@
-"""Use the original Git tree to test a P3 database upgrade in a temporary directory."""
+"""Use the original Git tree to test P3 and P4 database upgrade in a temporary directory."""
 
 import io
 import os
@@ -16,17 +16,21 @@ import engine as V
 P3_TREE = "0a7443b2d825d793ad9c9eb37b4a5b91cff4c295"
 
 
-def exercise(root):
+P4_TREE = "81b23c0fc25e9a95b3fc8a1b7dcddf3ae1f04104"
+
+
+def exercise(root, version):
     data = root / "sample"
     try:
         archive = subprocess.check_output(
-            ["git", "archive", "--format=zip", P3_TREE], cwd=app.ROOT
+            ["git", "archive", "--format=zip", (P3_TREE if version == 3 else P4_TREE)],
+            cwd=app.ROOT,
         )
     except (FileNotFoundError, subprocess.CalledProcessError) as error:
         raise SystemExit(
-            "This optional migration test requires Git and a full clone of Project-Devotion with the Prototype 3 tree."
+            "This optional migration test requires Git and a full clone of Project-Devotion with the Prototype 3 and 4 trees."
         ) from error
-    prior = root / "prototype3"
+    prior = root / ("prototype" + str(version))
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         z.extractall(prior)
     subprocess.run(
@@ -34,8 +38,8 @@ def exercise(root):
             sys.executable,
             "-c",
             """
-import app,engine as V
-assert app.VERSION.endswith("prototype.3")
+import app,engine as V,sys
+assert app.VERSION.endswith("prototype."+sys.argv[1])
 app.init()
 with app.db() as c:
     s=app.load(c)
@@ -49,9 +53,17 @@ with app.db() as c:
     act("lesson",id=i,brief="Wait by the door.",skill="Service",mentor="vivian",duration=2)
     act("advance",hours=1)
     assert s["tasks"][0]["done"]==1
-    act("checkpoint",name="Original P3")
+    if sys.argv[1]=="4":
+        import agency
+        s["agency"]["projects"]["jade"]=dict(title="A winter garden",room="Atelier",updated=19,steps=[dict(at=19,body="Plant violets.")])
+        s["agency"]["auto"]=False
+        if not agency.current(s):
+            act("agencyPlan",id="elena")
+        assert agency.current(s)
+    act("checkpoint",name="Original P"+sys.argv[1])
     app.save(c,s)
 """,
+            str(version),
         ],
         cwd=prior,
         env={**os.environ, "DEVOTION_DATA": str(data)},
@@ -61,14 +73,21 @@ with app.db() as c:
     app.init()
     with app.db() as c:
         s = app.load(c)
-        assert s["time"] == 19 and s["version"] == 4 and len(s["people"]) == 5
+        assert s["time"] == 19 and s["version"] == 5 and len(s["people"]) == 5
         assert s["people"]["jade"]["goal"] == "Write a play"
         i = next(k for k, r in s["people"].items() if r["name"] == "Rei")
         assert s["people"][i]["memories"][0]["text"] == "I like tea at six."
         assert s["drafts"][0]["data"]["voice"] == "Wry"
         assert s["tasks"][0]["coached"] and s["tasks"][0]["done"] == 1
         assert s["agency"]["mode"] == "Local"
+        if version == 4:
+            assert not s["agency"]["auto"]
+            assert s["agency"]["projects"]["jade"]["title"] == "A winter garden"
+            assert V.agency.current(s)
+        assert s["agency"]["threads"] == [] and not s["agency"]["run"]
         V.action(c, s, dict(action="advance", hours=1))
+        if version == 4:
+            assert s["agency"]["records"][0]["status"] == "Done"
         V.action(
             c, s, dict(action="review", task=s["tasks"][0]["id"], result="approve")
         )
@@ -79,19 +98,22 @@ with app.db() as c:
         s = app.load(c)
         assert s["people"][i]["skills"]["Service"] > 20
         old = next(
-            k["id"] for k in app.view(c, s)["saves"] if k["name"] == "Original P3"
+            k["id"]
+            for k in app.view(c, s)["saves"]
+            if k["name"] == "Original P" + str(version)
         )
         V.action(c, s, dict(action="restore", save=old))
-        assert s["version"] == 4 and s["tasks"][0]["done"] == 1
+        assert s["version"] == 5 and s["tasks"][0]["done"] == 1
         assert not s["agency"]["auto"] and s["agency"]["mode"] == "Local"
         app.save(c, s)
     print(
-        "PASS P3 tree ->",
+        f"PASS P{version} tree ->",
         app.VERSION,
         "newcomer, personal memory, edits, draft, lesson, approval, restart, rollback",
     )
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        exercise(Path(tmp))
+    for v in (3, 4):
+        with tempfile.TemporaryDirectory() as tmp:
+            exercise(Path(tmp), v)

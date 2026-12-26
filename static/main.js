@@ -233,6 +233,7 @@ async function refresh(force = false) {
         ]
       : null;
   const thinking = s?.agency?.job;
+  const wasPlaying = s?.agency?.run?.state === "Running";
   const previous = s ? new Set(openLetters().map((x) => x.id)) : null;
   const waitingForDraft =
     s?.jobs
@@ -253,7 +254,20 @@ async function refresh(force = false) {
               " left you an invitation in House life."
           : arrived.length + " new invitations in House life.",
       );
-    else if (thinking && !s.agency.job)
+    else if (wasPlaying && s.agency.run.state !== "Running")
+      toast(
+        "AI run " +
+          s.agency.run.state.toLowerCase() +
+          " · " +
+          s.agency.run.attempts +
+          " attempts. See House life.",
+      );
+    else if (
+      thinking &&
+      !s.agency.job &&
+      !wasPlaying &&
+      !(page === "House life" && decisionTab === "Invitations")
+    )
       toast(
         s.jobs.find((j) => j.id === thinking)?.status === "Cancelled"
           ? "Decision cancelled. Check the queue or request a fresh choice."

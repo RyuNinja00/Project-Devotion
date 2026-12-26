@@ -1,10 +1,12 @@
 # Project Devotion
 
-**3.0 · Prototype 4** · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
+**3.0 · Prototype 5** · Development branch · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
 
 Run Blackthorn House, a household where four residents follow their own routines, form relationships, practice skills and ask for your attention. You set the household rules, give lessons and decide what earns approval. Optional AI turns let residents use remembered details, past corrections and ambitions to choose their next actions, propose exercises or work on personal projects.
 
-**[Download the app](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/main.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
+**[Download Prototype 5](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-5.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
+
+**New in [Prototype 5](docs/PROTOTYPE-5.md)** · Residents can negotiate plans, remember how a meeting went and seek your advice afterward. Start with **House life → Invitations** offline. Use **Play through** to give the estate model a limited number of consecutive turns while the browser is closed. Test with a copy of your save. The [main branch](https://github.com/RyuNinja00/Project-Devotion/tree/main) retains Prototype 4.
 
 ![The first evening at Blackthorn House with the four starter residents](docs/images/estate.jpg)
 
@@ -24,11 +26,12 @@ For macOS or Linux, run `sh start.sh` in the extracted folder. See [Docker Compo
 | What you want | Where to start |
 | --- | --- |
 | Explore without a model, account or device | **House life → Decisions → Make a choice**. Advance to the turn and read the event. |
+| Watch two residents negotiate | **House life → Invitations → Consider an invitation**. Advance to the note, then let the other resident decide. |
 | Let a language model choose the action | Set the estate route in **Model Lab → Connections**, then select residents under **House life → Set up AI**. |
 | Use a local model such as Glimmer for decisions | Enter its server address and loaded model ID in **Model Lab**. Select that model for the estate, then choose **AI** in House life. The **Local** choice in House life runs the built-in simulation. |
 | Keep the estate running in the background | Set a speed in **House life → Manual clock**. For automatic model calls, also enable automatic decisions. Keep the Python server or container running. |
 
-A fresh estate uses a manual clock and local decisions. Chat, decision writing, extra dialogue and photos have separate controls. AI decisions start with an allowance of four attempts per **estate day**. At 24×, a day takes one real hour. [Check data sharing and cost controls](docs/PROTOTYPE-4.md#running-while-away) before speeding up.
+A fresh estate uses a manual clock and local decisions. Chat, decision writing, extra dialogue and photos have separate controls. AI decisions start with an allowance of four attempts per **estate day**. At 24×, a day takes one real hour. [Check data sharing and cost controls](docs/PROTOTYPE-5.md#cost-and-interruption) before speeding up.
 
 ## Guides
 
@@ -37,6 +40,7 @@ A fresh estate uses a manual clock and local decisions. Chat, decision writing, 
 | Install, sign in, update or recover | [Installation and troubleshooting](INSTALL.md) · [Hosting and backup details](docs/HOSTING.md) |
 | Use the menus and complete a first lesson | [Illustrated user guide](docs/USER-GUIDE.md) |
 | Draft, import, edit or reset residents | [Character workshop and house life](docs/HOUSE-LIFE.md) |
+| Try invitations and multiple AI turns | [Prototype 5 walkthrough and Prototype 4 review](docs/PROTOTYPE-5.md) |
 | Inspect memories, review choices and follow projects | [Prototype 4 and the Prototype 3 audit](docs/PROTOTYPE-4.md) |
 | Configure dialogue, Studio, reference images or ComfyUI | [Models and visual continuity](docs/MODELS.md) |
 | Compare providers and connect Marinara Engine | [Model Lab and companion guide](docs/PROTOTYPE.md) · [Companion ZIP](static/Devotion-Marinara.zip) |

@@ -4,7 +4,7 @@
 
 ## Version map
 
-Use **main** for ongoing work. Follow a GitHub link below for a frozen source snapshot. The GitHub import preserves the complete file tree of every original commit, including file modes and media. The imported commits have new IDs because the GitHub connection created them with its own author metadata and an initialization commit. The left column gives the original local tag labels. They can be restored locally using the instructions below.
+Prototype 5 development continues on [dev/prototype-5](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-5). The [Prototype 4 baseline](https://github.com/RyuNinja00/Project-Devotion/tree/0c6a3b7a9c4fae545265d6c0b97a3269ea73572e) includes the installation and handoff update. Follow a GitHub link below for a frozen source snapshot. The GitHub import preserves the complete file tree of every original commit, including file modes and media. The imported commits have new IDs because the GitHub connection created them with its own author metadata and an initialization commit. The left column gives the original local tag labels. They can be restored locally using the instructions below.
 
 | Original version | GitHub snapshot | Original ID | Milestone |
 | --- | --- | --- | --- |

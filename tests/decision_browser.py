@@ -75,7 +75,7 @@ def exercise():
             p.goto(f"http://127.0.0.1:{server.server_port}")
             p.fill("[name=password]", app.ACCESS)
             sub("#login")
-            wait("s && s.release.endsWith('prototype.4')")
+            wait("s && s.release.endsWith('prototype.5')")
             nav("House life")
             button("mind-tab", "Decisions")
             button("mind-settings")
@@ -147,6 +147,117 @@ def exercise():
             wait("s.agency.records[0].method==='Fallback'")
             button("mind-cancel")
             wait("s.agency.records[0].status==='Cancelled'")
+            # Exercise the new social turn and the bounded, server-side AI run.
+            with app.db() as c:
+                clean = app.V.S.migrate(app.E.fresh())
+                clean["seed"] = 19
+                app.V.action(
+                    c,
+                    clean,
+                    dict(
+                        action="agencySettings",
+                        mode="AI",
+                        confirm=True,
+                        selected=["elena", "vivian", "jade", "claire"],
+                        limit=8,
+                        invites=True,
+                        auto=False,
+                    ),
+                )
+                app.save(c, clean)
+            p.reload()
+            wait("s && s.time===18 && s.agency.invites")
+            nav("House life")
+            button("mind-tab", "Invitations")
+            shot("p5-empty")
+            p.select_option("[name=offerActor]", "elena")
+            button("mind-social-preview")
+            wait("modal.open")
+            assert "Offer Vivian a duet" in p.locator("dialog").text_content()
+            assert "Begin a personal project" not in p.locator("dialog").text_content()
+            button("close")
+            phrases = [
+                (
+                    "Offer Vivian a duet",
+                    "I keep rushing the last four bars. Would you sit beside me tonight and count them out?",
+                ),
+                (
+                    "Suggest to Elena instead · a match",
+                    "Only if we start at the billiard table. I think you’re holding your breath when you count.",
+                ),
+                (
+                    "Accept Vivian",
+                    "One game. If I win, you owe me the left hand at the piano.",
+                ),
+            ]
+
+            def peer(cfg, messages):
+                x = json.loads(messages[1]["content"])
+                prefix, note = phrases[turn]
+                key = next(k for k, v in x["options"].items() if v.startswith(prefix))
+                return json.dumps(
+                    dict(
+                        choice=key,
+                        sources=["SELF"],
+                        goal="Practice patience.",
+                        diary="I wanted a second opinion.",
+                        message=note,
+                    )
+                )
+
+            for turn in range(3):
+                button("mind-offer", ["", "vivian", "elena"][turn])
+                wait("!!s.agency.job")
+                with patch.object(app.V.P, "text", side_effect=peer):
+                    assert app.run_job()
+                wait("!s.agency.job&&s.agency.records[0].status==='Planned'")
+                button("mind-play")
+                wait("s.agency.records[0].status==='Done'")
+                assert phrases[turn][1] in p.inner_text("main")
+            shot("p5-invitations")
+            button("mind-attend")
+            wait("s.agency.threads[0].status==='Kept'")
+            shot("p5-outcome")
+            button("mind-ask", "vivian|" + p.evaluate("s.agency.threads[0].id"))
+            assert "invitation" in p.input_value("#message")
+            nav("House life")
+            button("mind-run")
+            p.fill("#mind-run [name=cap]", "2")
+            p.check("#mind-run [name=confirm]")
+            shot("p5-run")
+            sub("#mind-run")
+            wait("s.agency.run.state==='Running'")
+
+            def reflect(cfg, messages):
+                x = json.loads(messages[1]["content"])
+                key = next(
+                    k
+                    for k, v in x["options"].items()
+                    if v.startswith("Write a private")
+                )
+                return json.dumps(
+                    dict(
+                        choice=key,
+                        sources=["SELF"],
+                        goal="Practice.",
+                        diary="I needed the quiet.",
+                    )
+                )
+
+            with patch.object(app.V.P, "text", side_effect=reflect) as request:
+                for _ in range(8):
+                    if not app.run_job():
+                        break
+                assert request.call_count == 2
+            wait("s.agency.run.state==='Complete'")
+            button("mind-run")
+            p.check("#mind-run [name=confirm]")
+            sub("#mind-run")
+            button("mind-end")
+            wait("s.agency.run.state==='Stopped' && !s.agency.job")
+            print(
+                "PASS • independent invitations, counteroffer, scheduled outcome, private discussion, bounded AI run and cancellation"
+            )
             # Exercise a new estate with no earlier requests occupying a slot.
             with app.db() as c:
                 clean = app.V.S.migrate(app.E.fresh())

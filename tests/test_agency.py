@@ -20,7 +20,7 @@ def answer(packet, action="Practice Protocol", **kw):
     return json.dumps({**reply, **kw})
 
 
-class Decisions(Base):
+class DecisionCase(Base):
     def enable(self, **kw):
         settings = dict(
             mode="AI",
@@ -54,6 +54,8 @@ class Decisions(Base):
     def record(self):
         return self.s["agency"]["records"][0]
 
+
+class Decisions(DecisionCase):
     def test_local_profile_and_memory_change_the_ten_day_run(self):
         s = self.s
         s["people"]["jade"]["traits"] = "Prefers Claire. Loves competing"

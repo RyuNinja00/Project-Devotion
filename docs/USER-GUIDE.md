@@ -1,6 +1,6 @@
 # Using Project Devotion
 
-[Home](../README.md) · [Install or update](../INSTALL.md) · [AI decisions](PROTOTYPE-4.md) · [Residents](HOUSE-LIFE.md) · [Models and Studio](MODELS.md)
+[Home](../README.md) · [Install or update](../INSTALL.md) · [New in Prototype 5](PROTOTYPE-5.md) · [AI decisions](PROTOTYPE-4.md) · [Residents](HOUSE-LIFE.md) · [Models and Studio](MODELS.md)
 
 On a computer, use the left sidebar. On a phone, open **More** or the menu at the top. The clock shows **estate time**. It can advance even when you are away if you have selected a speed and left the server running.
 
@@ -45,6 +45,14 @@ Use **House life → Decisions** or **Residents → Overview → Decision diary*
 **Make this automatic.** In **House life → AI settings**, enable **Choose automatically as the clock advances**, set the daily allowance and save. Then use **Manual clock → 6× → Apply routine**. At this speed, an estate hour takes ten real minutes. Close the browser and keep the server running. Use **Mark caught up** to clear the summary counters on your return. It preserves invitations and history.
 
 An hourly clock gives the model more chances to act than one large time jump. A single advance can queue at most one new AI choice. Automatic decisions, public dialogue, photos and chat have separate settings. See [what goes to the model](PROTOTYPE-4.md#what-the-model-sees).
+
+## Follow a conversation between residents
+
+In **House life → Invitations**, pick a free resident and click **Consider an invitation**. Play the turn to deliver her note, then let the recipient decide. A counteroffer goes back to the first writer. **Advance to meeting** takes you to a booked plan. Look for a result, a change in **Bonds** or a request to talk in the garden. **Ask [name]** prepares a private draft for you to edit and send.
+
+On an existing AI save, turn on **Let residents invite each other and decide their own replies** in **AI settings** and select at least two residents. Changing decision settings calls off pending choices and open invitations. Local decisions also support invitations.
+
+For several AI choices in one session, select **Play through** in House life while the clock is manual. Try 12 hours and a cap of three attempts. Read the displayed request limit before starting. You can close the browser and keep the server running, or press **End run** to stop further attempts. Review the [walkthrough and privacy notes](PROTOTYPE-5.md).
 
 ## Create, edit or reset a resident
 

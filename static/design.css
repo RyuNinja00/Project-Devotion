@@ -1826,3 +1826,121 @@ dialog:has(#person) {
     flex-wrap: wrap;
   }
 }
+
+/* Between residents */
+.invitationDigest {
+  margin-top: 10px;
+  background: linear-gradient(105deg, #21292b, #232128);
+}
+.invitationPage :is(.panel, .row, .inviteNote > div) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invitationPage button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.invitationPage .turnLog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.invitationPage .turnLog > .panel {
+  margin: 0;
+}
+.invitationPage .turnLog .heading {
+  margin: 4px 0;
+}
+.inviteCard.openPlan {
+  background: linear-gradient(125deg, #30232c, #201e26);
+  border-top: 2px solid var(--gold);
+}
+.inviteCard h3,
+.nextNote h3 {
+  margin-top: 7px;
+}
+.inviteLines {
+  margin: 20px 0 16px;
+}
+.inviteNote {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.inviteNote p {
+  margin: 6px 0 10px;
+  font: 21px/1.4 var(--serif);
+  color: #f5e4d0;
+  white-space: pre-wrap;
+}
+.inviteNote .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+.inviteResult {
+  border-left: 2px solid var(--gold);
+  padding: 4px 12px;
+}
+.inviteResult small {
+  color: var(--gold);
+}
+.inviteResult p.muted {
+  margin: 4px 0 0;
+}
+@media (max-width: 560px) {
+  .agencyBar .tabs {
+    flex-wrap: wrap;
+  }
+  .inviteNote {
+    gap: 10px;
+  }
+  .inviteNote p {
+    font-size: 18px;
+  }
+  .invitationPage .turnPanel > .panel + .panel {
+    display: none;
+  }
+}
+
+.runBanner {
+  gap: 14px;
+}
+.runBanner > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .invitationPage.activeThreads {
+    grid-template-areas: "log" "control";
+  }
+  .invitationPage.activeThreads .turnPanel {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .wrap:has(.agencyBar) > .heading:first-child {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .wrap:has(.agencyBar) > .heading:first-child h2 {
+    white-space: nowrap;
+  }
+  .agencyBar .tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .runBanner {
+    padding: 14px;
+    gap: 8px;
+  }
+  .runBanner button {
+    padding: 8px 10px;
+  }
+  .runBanner small {
+    display: block;
+    line-height: 1.4;
+  }
+}

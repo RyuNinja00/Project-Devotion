@@ -10,6 +10,7 @@ from pathlib import Path
 import agency
 import characters
 import curriculum
+import invitations
 import lab
 import life
 import manor
@@ -88,7 +89,9 @@ def public(c, s, version):
         for x in data["agency"]["records"]
     ]
     if s["view"] == "Immersive":
-        data["agency"].update(records=[], tastes={}, projects={})
+        data["agency"].update(
+            records=[], tastes={}, projects={}, threads=[], socialReady=[]
+        )
         data["events"] = [
             e
             for e in s["events"]
@@ -130,6 +133,8 @@ def queue(s, kind, label, payload):
         error="",
         at=s["time"],
     )
+    if kind == "decision":
+        payload["graceUntil"] = time.time() + 180
     s["jobs"].insert(0, j)
     s["jobs"] = [
         x
@@ -366,6 +371,57 @@ def simmer(c, s, n):
                 event(s, "Daily photo skipped", str(exc), kind="Studio")
 
 
+def continue_run(c, s):
+    """Advance only to the next decision. No provider calls under the database lock."""
+    run = s["agency"]["run"]
+    if not agency.playing(s) or pending(s):
+        return
+    if run.get("job") and not any(
+        j["id"] == run["job"] and j["status"] == "Complete" for j in s["jobs"]
+    ):
+        return agency.end_run(s, "A decision was cancelled or superseded.")
+    cfg = lab.routed(config(c), True)
+    if (
+        s["paused"]
+        or s["speed"]
+        or s["agency"]["mode"] != "AI"
+        or not (cfg["text_url"] and cfg["text_model"])
+    ):
+        return agency.end_run(s, "Clock or model settings changed.")
+    while s["time"] < run["until"]:
+        if run["attempts"] < run["cap"] and agency.due(s) <= run["until"]:
+            actor = agency.suggest(s)
+            if actor:
+                run["job"] = agency.plan(s, actor, cfg, queue, manual=True)
+                run["attempts"] += 1
+                return
+        # This explicit run pays only for decisions and optional paired dialogue.
+        # Don't enqueue unrelated background images or ambient model requests.
+        S.advance(s, 1)
+    run.update(state="Complete", ended=s["time"])
+
+
+def begin_run(c, s, d):
+    a = s["agency"]
+    require(not s["paused"] and not s["speed"], "Resume with the manual clock first.")
+    require(
+        a["mode"] == "AI" and d.get("confirm") is True,
+        "Confirm an AI run in House life first.",
+    )
+    require(not pending(s) and not agency.playing(s), "Finish the current job first.")
+    length = number(d.get("hours"), 1, 24)
+    cap = number(d.get("cap"), 1, 6)
+    a["run"] = dict(
+        state="Running",
+        start=s["time"],
+        until=s["time"] + length,
+        cap=cap,
+        attempts=0,
+        note="",
+    )
+    continue_run(c, s)
+
+
 def checkpoint(c, s, name):
     require(
         c.execute("select count(*) from saves").fetchone()[0] < 24,
@@ -399,6 +455,17 @@ def action(c, s, d):
     if act == "resume":
         s.update(paused=False, clock=time.time())
         return
+    if act == "endRun":
+        return agency.end_run(s, "Stopped by the player.")
+    if act == "beginRun":
+        return begin_run(c, s, d)
+    if agency.playing(s) and act in (
+        "settings",
+        "lifeSettings",
+        "advance",
+        "agencyPlan",
+    ):
+        raise ValueError("End the AI run first in House life.")
     if act == "settings":
         s.update(
             name=field(d.get("name"), 50, True),
@@ -430,10 +497,23 @@ def action(c, s, d):
         return agency.cancel(s, d)
     if act == "agencyPlan":
         return agency.plan(
-            s, d.get("id"), lab.routed(config(c), True), queue, manual=True
+            s,
+            d.get("id"),
+            lab.routed(config(c), True),
+            queue,
+            manual=True,
+            social_turn=d.get("socialTurn") is True,
         )
+    if act == "callOffInvitation":
+        x = find(s["agency"]["threads"], d.get("id"))
+        require(
+            s["view"] != "Immersive" and x["status"] in invitations.OPEN,
+            "That plan is no longer available.",
+        )
+        return invitations.cancel(s, x, "Called off by the player.")
     if act == "lifeSettings":
         life.configure(s, d)
+        invitations.maintain(s)
         speed = number(d.get("speed"), 0, 60)
         require(not s["paused"] or not speed, "Resume the estate first.")
         if speed != s["speed"]:
@@ -508,6 +588,8 @@ def action(c, s, d):
         j = find(s["jobs"], d.get("job"))
         require(j["status"] in ("Queued", "Working"), "Job is already complete.")
         j["status"] = "Cancelled"
+        if j["kind"] == "decision":
+            agency.end_run(s, "A decision was cancelled.")
         return
     if act == "retry":
         j = find(s["jobs"], d.get("job"))
@@ -666,7 +748,7 @@ def work(c, s, job):
             and agency.unchanged(s, job),
             "Resident context changed. Ask again.",
         )
-        return cfg, (s, p["actor"], agency.dossier(s, p["actor"]))
+        return cfg, (s, p["actor"], agency.job_dossier(s, job))
     if kind == "photo":
         return cfg, [get_media(c, path) for path in p["refs"]]
     if kind in ("reply", "dialogue", "author"):

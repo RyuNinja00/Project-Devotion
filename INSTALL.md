@@ -15,13 +15,13 @@ Choose **one** way to run the estate. Windows is the simplest first trial. A ser
 
 ## Get the files
 
-**ZIP download.** Select **Code → Download ZIP** on the [repository page](https://github.com/RyuNinja00/Project-Devotion) or use the [current main ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/main.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
+**ZIP download.** Select **Code → Download ZIP** on the [development branch](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-5) or use the [Prototype 5 ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-5.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
 
 **Git checkout.** If Git is available and you plan to update regularly, run these commands in the parent directory where you want the project.
 
 ```sh
-git clone https://github.com/RyuNinja00/Project-Devotion.git
-cd Project-Devotion
+git clone --branch dev/prototype-5 https://github.com/RyuNinja00/Project-Devotion.git Project-Devotion-P5
+cd Project-Devotion-P5
 ```
 
 All terminal commands below assume you are in the folder containing `app.py` and `compose.yaml`. In Windows File Explorer, open that folder, type `powershell` in the address bar and press Enter.
@@ -102,7 +102,7 @@ Use Docker with the Compose plugin and support for local builds. The image build
 
 ## First launch check
 
-1. Open [the health endpoint](http://127.0.0.1:8797/health) on the same computer or append `/health` to your configured address. For this build expect `{"version":"3.0.0-prototype.4"}`.
+1. Open [the health endpoint](http://127.0.0.1:8797/health) on the same computer or append `/health` to your configured address. For this build expect `{"version":"3.0.0-prototype.5"}`.
 2. Sign in. A fresh estate opens at **Blackthorn House** with Vivian, Elena, Jade and Claire, a manual clock and no model requirement.
 3. Open **Vault**, enter **Arrival** and press **Save checkpoint**. Click **House life → Advance → +2 h**. The clock should advance from 6 PM to 8 PM on a fresh save. If a model was never configured this runs offline.
 4. Reload the page. Check the time and the **Arrival** checkpoint. Restart the server once and check again. This verifies that the selected data location is persistent.
@@ -114,9 +114,10 @@ You can use RedPill, NanoGPT or a compatible local server. The estate does not i
 
 1. In **Model Lab → Connections**, enter the key for the provider you use, or set the local base URL ending in `/v1` and the exact loaded model ID. Press **Save connections**.
 2. In **Use in the estate**, set **Private & group conversations** and **Estate decisions and background dialogue**. Choose **Same as conversations** to share the main route or choose a second model. Press **Apply routes**.
-3. Open **House life → Set up AI**. Select **AI · estate model**, pick two residents, turn off automatic decisions and optional extra dialogue, confirm data sharing and save. You can leave private conversation history off.
+3. Open **House life → Set up AI**. Select **AI · estate model**, pick two residents, enable **Let residents invite each other and decide their own replies**, turn off automatic decisions and optional extra dialogue, confirm data sharing and save. You can leave private conversation history off.
 4. In **Decisions**, select a free resident. Use **Inspect context** to preview locally. Press **Ask the model** once. Wait for **AI · Planned** and then choose **Advance to turn**. With a valid response the card changes to **AI · Done**. A **Fallback** label means the local simulation took over. Read the notice before retrying.
-5. Turn on automatic decisions when ready. Set the clock speed separately if you want time to pass by itself. See [data sharing and cost controls](docs/PROTOTYPE-4.md#running-while-away) and [Studio setup](docs/MODELS.md#studio-and-provider-decisions).
+5. For a short test use [House life → Play through](docs/PROTOTYPE-5.md#use-the-estate-model) with two attempts and the manual clock. This is optional.
+6. Turn on automatic decisions when ready. Set the clock speed separately if you want time to pass by itself. See [data sharing and cost controls](docs/PROTOTYPE-5.md#cost-and-interruption) and [Studio setup](docs/MODELS.md#studio-and-provider-decisions).
 
 ## Upgrade with your estate intact
 
@@ -134,10 +135,10 @@ Only one server should use a given estate database. Before switching versions, l
 
 2. **Stop the old server.** For a first upgrade test, keep the original folder and database untouched. Extract or clone the new release to a different location.
 3. **Use a copy.** For standalone Python, create an empty `data` directory in the new folder and copy the verified backup there under the exact name `estate.sqlite3`. Check for hidden filename extensions on Windows. If you use `DEVOTION_DATA`, point it at the new copy. For Unraid, use a new writable bind mount with the copy at its root. Preserve the original volume for rollback.
-4. **Start the new server.** It upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 3 imports with the new decisions feature in Local mode. Existing conversation and image provider configuration can carry over.
+4. **Start the new server.** It upgrades the save on startup. Check your residents, a memory, any active lesson, saved checkpoints and the clock. Prototype 3 imports in Local mode. Prototype 4 keeps its decision preferences, current projects, history and staged choices. Existing AI saves need to enable the invitation option explicitly. No AI run starts during an upgrade. Existing conversation and image provider configuration can carry over.
 5. **Keep or roll back.** Once satisfied, continue using the new location. To roll back, stop the new server and start the old build against its original data. Avoid opening an upgraded database in older code.
 
-For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on `main`. Restart the launcher or run `docker compose up -d --build` with your existing volume. Do not commit your data or `.env`.
+For later Git updates, first back up and stop the service. Run `git status` and review local changes, then `git pull --ff-only` on `dev/prototype-5`. Restart the launcher or run `docker compose up -d --build` with your existing volume. Do not commit your data or `.env`.
 
 ## Troubleshooting
 
