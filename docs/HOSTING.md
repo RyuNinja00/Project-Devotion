@@ -22,9 +22,48 @@ Store the extracted application in its own folder. With a Compose installation t
 
 For LAN access, set DEVOTION_BIND in .env to the host's specific private LAN IP. Choose an unused external port, default 8797. Open http://YOUR-UNRAID-IP:8797 in the browser. A bare HTTP connection does not protect passwords or messages in transit. Prefer an HTTPS reverse proxy for access from other devices. Forward the original Host header including its port. Set DEVOTION_HTTPS=1 only if the browser actually uses HTTPS.
 
-To use a bind mount, create /mnt/user/appdata/project-devotion as an empty writable directory. Set DEVOTION_VOLUME to that path. Set DEVOTION_UID and DEVOTION_GID to the actual numeric owner and group of the prepared folder. The examples 99 and 100 apply only if those match your directory. The image defaults to UID and GID 10001. The service needs write permission on its data folder and runs with a read-only application directory. Do not use another app's database folder.
+For a new install follow [the Unraid setup](../INSTALL.md#docker-compose-and-unraid). The example uses `/mnt/user/appdata/devotion-p6-data` and user and group `99:100`. The image defaults to `10001:10001` when those variables are unset. Keep existing estates on their current storage, including named volumes.
 
 In Docker, 127.0.0.1 in model settings means the container itself. Use the reachable address of your Windows GPU computer for both local chat and ComfyUI. Restrict those services to trusted clients.
+
+## Check Unraid database access
+
+Run these commands beside `compose.yaml`. Compare the configured path with the actual source mounted at `/data`. Docker can report a writable mount while the container user lacks filesystem permission to create files.
+
+```sh
+grep -E '^DEVOTION_(VOLUME|UID|GID)=' .env
+docker compose ps -a
+docker inspect --format '{{.Config.User}} {{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}} -> /data RW={{.RW}}{{end}}{{end}}' "$(docker compose ps -aq devotion)"
+```
+
+An earlier Unraid template used `/mnt/user/appdata/project-devotion`. Check the actual mount for `estate.sqlite3` and related files before switching folders. If a save exists, preserve it and [back it up](#backups). Switching to an empty directory starts a fresh estate. Avoid recursive permission changes or deleting volumes.
+
+For a **fresh installation only**, if the intended data directory already exists and is empty, give that directory to the user and group configured in `.env`. The example below uses `99:100`. Check that the path is a dedicated directory before proceeding.
+
+```sh
+data=/mnt/user/appdata/devotion-p6-data
+if [ -d "$data" ] && [ ! -L "$data" ] && files=$(ls -A "$data") && [ -z "$files" ]; then
+  chown 99:100 "$data" && chmod 700 "$data"
+else
+  echo "Directory missing, linked or nonempty. Check the path and any existing save."
+fi
+```
+
+Set `DEVOTION_VOLUME=/mnt/user/appdata/devotion-p6-data` in `.env` only if that is the intended location. Recheck the three settings above. Test the running user with a temporary SQLite database using the current Compose configuration. This requires the image built in the installation steps.
+
+```sh
+docker compose run --rm --no-deps -T devotion python - <<'PY'
+import os, sqlite3, tempfile
+print("Container user and group", os.getuid(), os.getgid())
+with tempfile.TemporaryDirectory(dir="/data") as folder:
+    db = sqlite3.connect(folder + "/probe.sqlite3")
+    db.execute("CREATE TABLE probe (id INTEGER)")
+    db.close()
+print("SQLite write test passed")
+PY
+```
+
+After the test passes, run `docker compose up -d --force-recreate devotion` and check `docker compose logs --tail=20 devotion`. Open `/health` on the configured Devotion address. If the write test passes but an existing estate still fails, verify the file permissions of the database and its journal files before changing anything.
 
 ## Hybrid mode
 

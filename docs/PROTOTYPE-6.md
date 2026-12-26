@@ -18,12 +18,14 @@ Keep your existing Marinara container, database, extensions, chat cards and prov
 cd /mnt/user/appdata
 git clone --branch dev/prototype-6 https://github.com/RyuNinja00/Project-Devotion.git devotion-p6
 cd devotion-p6
-mkdir -p /mnt/user/appdata/devotion-p6-data
-stat -c '%u:%g %n' /mnt/user/appdata/devotion-p6-data
+data=/mnt/user/appdata/devotion-p6-data
+mkdir -m 700 "$data" && chown 99:100 "$data"
+stat -c '%u:%g %a %n' "$data"
 test -f .env || cp .env.example .env
+ls -l .env
 ```
 
-4. Give the dedicated data directory a non-root owner with write access. In `.env` use the actual numeric owner and group. The following examples use a private LAN address. Substitute your own server IP, two available ports, password and Marinara origin. Use a unique random password of at least 12 characters. Do not reuse an API key.
+4. The example assigns a newly created directory to user 99 and group 100. If it already exists, [check the data folder](HOSTING.md#check-unraid-database-access) before continuing. The copy command is silent and preserves an existing `.env`. Edit that file, remove the leading `#` from all three storage settings and verify the path, user and group match the directory above. Keep an existing installation’s save location when upgrading. Substitute your own server IP, ports, password and Marinara origin. Use a unique random password of at least 12 characters. Do not reuse an API key.
 
 ```dotenv
 DEVOTION_PASSWORD=
@@ -41,7 +43,9 @@ DEVOTION_HTTPS=0
 
 ```sh
 docker compose config --quiet
-docker compose up -d --build
+docker compose build devotion
+docker compose run --rm --no-deps -T devotion python -c 'import tempfile; tempfile.TemporaryDirectory(dir="/data").cleanup(); print("Data folder writable")' &&
+  docker compose up -d devotion
 docker compose ps
 docker compose logs --tail 40 devotion
 ```
@@ -74,6 +78,7 @@ docker compose logs --tail 40 devotion
 
 | Symptom | Check |
 | --- | --- |
+| Permission denied on `/data` or SQLite fails at startup | [Verify the storage path and container user](HOSTING.md#check-unraid-database-access). An earlier template used a different folder. |
 | No tab | Confirm Home is open, Devotion is enabled and the exact imported revision has approval. Reload. The extension adds a tab to 2.5.3’s existing tab strip. It is absent from the built-in address history and package menu. |
 | Pairing fails | Compare the origin displayed in Devotion with the actual Marinara address. Check the scheme, hostname, port, certificate, local network permissions and proxy. Replace the key after changing the allowed origin. |
 | House seems still | Look for Manual, a stopped session, a bounded run, inactive hours or a stopped service. Manual time does not advance by itself. On a stale update refresh and review before retrying. |

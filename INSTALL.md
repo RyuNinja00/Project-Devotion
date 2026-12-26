@@ -69,30 +69,34 @@ To store your data outside the checkout, set `export DEVOTION_DATA="$HOME/Devoti
 
 Use Docker with the Compose plugin and support for local builds. The image builds from this repository. No prebuilt registry image or separate Python installation on the host is required.
 
-1. Open a terminal on the Docker host. On Unraid put the source in its own directory, such as `/mnt/user/appdata/devotion-source`. Keep application data separate so that replacing the source cannot discard your save.
+1. Open a terminal on the Docker host. On Unraid put the source in its own directory, such as `/mnt/user/appdata/devotion-p6`. Keep application data separate so that replacing the source cannot discard your save.
 2. In the source directory, verify Compose and create the configuration if it does not already exist.
 
    ```sh
    docker compose version
    test -f .env || cp .env.example .env
+   ls -l .env
    ```
 
 3. Edit `.env` in a text editor. Set `DEVOTION_PASSWORD` to a unique password of at least 12 characters. A long random alphanumeric value avoids special-character interpolation. Use [the template](.env.example) as a reference. Keep the file private.
-4. **Docker on this computer** can keep the default `DEVOTION_BIND=127.0.0.1` and the default named volume. **Unraid** users who want a specific appdata folder can create it and inspect its owner first.
+4. **Docker on this computer** can keep the default `DEVOTION_BIND=127.0.0.1` and the default named volume. For a **new Unraid installation**, use the same data folder in the shell and in `.env`. These commands assign ownership only if they create a new directory. Substitute your chosen numeric user and group for `99:100` in both places if necessary.
 
    ```sh
-   mkdir -p /mnt/user/appdata/project-devotion
-   stat -c '%u:%g %n' /mnt/user/appdata/project-devotion
+   data=/mnt/user/appdata/devotion-p6-data
+   mkdir -m 700 "$data" && chown 99:100 "$data"
+   stat -c '%u:%g %a %n' "$data"
    ```
 
-   In `.env`, uncomment `DEVOTION_VOLUME=/mnt/user/appdata/project-devotion`. Use a dedicated folder writable by the container’s non-root user. Set `DEVOTION_UID` and `DEVOTION_GID` to the intended non-root owner and group. If the directory belongs to root, use Unraid’s file permissions controls to assign the intended user and group first. The sample numbers are examples. Keep provider files and other apps out of this directory.
+   In `.env`, uncomment `DEVOTION_VOLUME=/mnt/user/appdata/devotion-p6-data`, `DEVOTION_UID=99` and `DEVOTION_GID=100`. The copy command in step 2 is silent and keeps any existing `.env`. When upgrading, preserve the existing save location. If the directory already exists, [check its contents and write access](docs/HOSTING.md#check-unraid-database-access) first.
 
 5. **Network access.** For LAN clients, set `DEVOTION_BIND` to the host’s actual private IP. The default loopback bind works only on the Docker host. Choose a free `DEVOTION_EXTERNAL_PORT`, normally `8797`. Use a trusted HTTPS reverse proxy for remote access. Preserve the Host header and port. Set `DEVOTION_HTTPS=1` only when the browser uses HTTPS. Keep the server off the public internet.
 6. For hybrid mode add `DEVOTION_MARINARA_ORIGIN` to `.env` using the exact Marinara browser origin. Leave it empty for standalone operation. Start the service and check its status.
 
    ```sh
    docker compose config --quiet
-   docker compose up -d --build
+   docker compose build devotion
+   docker compose run --rm --no-deps -T devotion python -c 'import tempfile; tempfile.TemporaryDirectory(dir="/data").cleanup(); print("Data folder writable")' &&
+     docker compose up -d devotion
    docker compose ps
    docker compose logs --tail 40 devotion
    ```
@@ -151,7 +155,7 @@ For later Git updates, first back up and stop the service. Run `git status` and 
 | Port already in use | Check whether a server is already running. Stop it before reusing the same database. For a separate test, use a different port and data directory. |
 | Password rejected after restart | Enter the password from the current console or the one configured for the running service. Check whether `DEVOTION_HTTPS=1` is being used on plain HTTP. |
 | A fresh household appeared after an update | Stop the server. Verify the folder containing `estate.sqlite3`, `DEVOTION_DATA`, Compose project name and volume mapping. Locate the original before copying anything over it. |
-| Container reports a read-only database | Check write permission on the mounted directory and the database for the configured UID and GID. SQLite also creates temporary files in that directory. |
+| Container restarts with `unable to open database file` or a read-only database | [Check the actual mount and test access as the container user](docs/HOSTING.md#check-unraid-database-access). The directory must allow SQLite to create files. |
 | Phone cannot connect | Use the host’s address, verify the bind setting, port and firewall. On a phone, localhost points to the phone. |
 | No one acts while the browser is closed | Check **Resume**, a non-manual clock, the running server and the current estate hour. Automatic AI choices have a separate switch and daily limit. |
 | AI replies work but decisions say Local | Configure both the model route and **House life → Set up AI**. Changing the estate endpoint or model disables AI decisions until you enable them again. |
