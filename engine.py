@@ -115,6 +115,9 @@ def public(c, s, version):
     return data
 
 
+DECISION_GRACE_SECONDS = 180
+
+
 def pending(s):
     return [j for j in s["jobs"] if j["status"] in ("Queued", "Working")]
 
@@ -134,7 +137,7 @@ def queue(s, kind, label, payload):
         at=s["time"],
     )
     if kind == "decision":
-        payload["graceUntil"] = time.time() + 180
+        payload["graceUntil"] = time.time() + DECISION_GRACE_SECONDS
     s["jobs"].insert(0, j)
     s["jobs"] = [
         x

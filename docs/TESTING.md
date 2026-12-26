@@ -115,3 +115,11 @@ python3 tests/hybrid_browser.py
 On the development branch based on P6 at `9fbba66`, six subprocess regression checks cover a fresh existing directory, a byte-identical existing database, a missing directory, a data path that is a regular file, a database-name collision with actionable startup diagnostics, and denied filesystem access (the last requires POSIX non-root permissions). The check uses an actual disposable SQLite transaction, never the owner's estate. Run `python3 -m unittest discover -s tests -p test_storage_preflight.py -v` and the normal release check. This is a local storage-access check, not a live Docker/Unraid or database integrity test.
 
 Verified on 2026-12-26 in a fresh Linux clone running Python 3.12.16: 158 baseline tests passed; after the change, all 164 tests passed, the packaged companion matched source and both 14-day simulations completed with the same counts as baseline. P3, P4 and P5 upgrade/restart/checkpoint recovery checks also passed. The actual Docker daemon and Unraid host were not available for this follow-up; the user's preceding P6 installation passed its own health check.
+
+## Clock recovery follow-up
+
+Based on the storage preflight candidate at `62c18f3`, two regressions reproduced a frozen accelerated clock and a pending decision with an unbounded future grace deadline after a one-hour backward adjustment. The fix rebases the anchor without advancing the estate and bounds stale grace at 180 seconds from the latest observation. A third regression checks that manual and paused clocks are not changed. Existing forward catch-up and slow-decision tests remain intact. Tests use synthetic timestamps and a disposable SQLite estate; the host's actual clock is never changed and no real provider is called.
+
+Run `python3 -m unittest discover -s tests -p test_invitations.py -k clock -v` for the clock-specific checks.
+
+Verified 2026-12-26 on Linux/Python 3.12.16: all 167 Python tests passed, both 14-day simulations retained their baseline counts, the companion ZIP matched source, and P3/P4/P5 upgrade/restart/checkpoint recovery checks passed. Real Unraid clock corrections and a live Marinara instance were not exercised.

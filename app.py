@@ -136,13 +136,30 @@ def update_time(now):
         speed = s["speed"]
         if not speed or s["paused"]:
             return
+        changed = False
+        # Persisted wall-clock anchors may be in the future after NTP correction
+        # or a host clock change. Rebase without inventing elapsed estate time.
+        if now < s["clock"]:
+            s["clock"] = now
+            changed = True
+        job = V.agency.in_flight(s)
+        current_job = job and job["at"] == s["time"]
+        if current_job:
+            deadline = job["payload"].get("graceUntil", 0)
+            latest = now + V.DECISION_GRACE_SECONDS
+            if deadline > latest:
+                # The original deadline is no longer trustworthy after a clock
+                # correction. Never wait longer than one normal grace period.
+                job["payload"]["graceUntil"] = latest
+                changed = True
         elapsed = (now - s["clock"]) * speed / 3600
-        if elapsed < 1:
-            return
         # Slow inference near a tick boundary used to invalidate every decision.
         # Leave the clock anchor intact so the next tick catches up, with a hard cap.
-        job = V.agency.in_flight(s)
-        if job and job["at"] == s["time"] and now < job["payload"].get("graceUntil", 0):
+        if elapsed < 1 or (
+            current_job and now < job["payload"].get("graceUntil", 0)
+        ):
+            if changed:
+                save(c, s)
             return
         V.simmer(c, s, min(int(elapsed), 48))
         s["clock"] = now if elapsed >= 48 else s["clock"] + int(elapsed) * 3600 / speed

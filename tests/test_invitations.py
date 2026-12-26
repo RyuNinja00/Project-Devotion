@@ -281,6 +281,54 @@ class Regression(DecisionCase):
         self.assertEqual(self.record()["method"], "AI")
         self.assertEqual(self.record()["status"], "Done")
 
+    def test_clock_recovers_after_backward_host_adjustment(self):
+        self.do("settings", name="Home", title="Host", view="Observer", speed=60)
+        start = self.s["clock"]
+        corrected = start - 3600
+        app.update_time(corrected)
+        self.reload()
+        self.assertEqual(self.s["clock"], corrected)
+        self.assertEqual(self.s["time"], 18)
+        app.update_time(corrected + 121)
+        self.reload()
+        self.assertEqual(self.s["time"], 20)
+
+    def test_clock_correction_does_not_advance_manual_or_paused_estate(self):
+        for paused, speed in ((False, 0), (True, 60)):
+            with self.subTest(paused=paused, speed=speed):
+                with app.db() as c:
+                    state = app.load(c)
+                    state.update(paused=paused, speed=speed, clock=10_000)
+                    app.save(c, state)
+                self.reload()
+                revision = self.s["revision"]
+                app.update_time(1_000)
+                self.reload()
+                self.assertEqual(self.s["clock"], 10_000)
+                self.assertEqual(self.s["time"], 18)
+                self.assertEqual(self.s["revision"], revision)
+
+    def test_backward_clock_keeps_decision_grace_bounded(self):
+        self.model()
+        self.do("settings", name="Home", title="Host", view="Observer", speed=60)
+        self.do("agencyPlan", id="elena")
+        start = self.s["clock"]
+        corrected = start - 3600
+        app.update_time(corrected)
+        self.reload()
+        self.assertEqual(self.s["time"], 18)
+        self.assertLessEqual(self.s["jobs"][0]["payload"]["graceUntil"], corrected + 180)
+        app.update_time(corrected + 121)
+        self.reload()
+        self.assertEqual(self.s["time"], 18)
+        app.update_time(corrected + 185)
+        with patch.object(P, "text") as call:
+            app.run_job()
+            call.assert_not_called()
+        self.reload()
+        self.assertEqual(self.s["time"], 21)
+        self.assertEqual(self.s["jobs"][0]["status"], "Cancelled")
+
     def test_deferred_clock_has_hard_timeout(self):
         self.model()
         self.do("settings", name="Home", title="Sir", view="Observer", speed=60)
