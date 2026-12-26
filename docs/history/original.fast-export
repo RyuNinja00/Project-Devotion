@@ -1,0 +1,284 @@
+reset refs/tags/v1.0.0
+commit refs/tags/v1.0.0
+mark :1
+original-oid 15221760447146c318c8a1d0c537247d75eb315a
+author Project Devotion <devotion@localhost> 1798192990 -0800
+committer Project Devotion <devotion@localhost> 1798192990 -0800
+data 63
+1.0 • local estate, assignments, review and persistent saves
+M 100644 61067c3cb45a7cbe943b88dae2d8ac5823e45d1f .gitignore
+M 100644 fe2301cbe1319c263d08f05cb00e1ab4d77595d7 app.py
+M 100644 d83ee8198a814e7492556e2307ebc5dc51820361 estate.py
+M 100644 5d40614c9006c4b3a0683f7bf4068fcfa7c4c148 static/claire.png
+M 100644 1da5dc5b44ee342603aa43668e403e53b85748d4 static/design.css
+M 100644 c878a0218c0bf8a7f0e8f467c521c08dd6d3c74e static/elena.png
+M 100644 33a3d264d656c01ae1c997a9c78759091576435a static/estate.png
+M 100644 187f63366f2900c0980b5bd99fedfc179d7d090f static/index.html
+M 100644 dd6e9c7b1735d9aed60ef2a9a6f95080f0fbc64f static/jade.png
+M 100644 570cd74364483b180fd9d37eb2cdfb2ad20325f0 static/main.js
+M 100644 82a4eea042f0f1479481f781153aa31c4af78210 static/vivian.png
+
+commit refs/heads/master
+mark :2
+original-oid f5173fbaa4c76b4251cf38ac37f559c9d3ee3848
+author Project Devotion <devotion@localhost> 1798194073 -0800
+committer Project Devotion <devotion@localhost> 1798194073 -0800
+data 74
+2.0 • studio, social simulation, memory, sessions and integration tests
+from :1
+M 100644 e02e3e93217d81b1b76daca3b299a184a2ca2b3d app.py
+M 100644 6ff94b41304b17bce3021e4f28eb8871798b8092 engine.py
+M 100644 07726eb4ab5ecf571a9a9bf2b1a981b8e7d4a3f8 estate.py
+M 100644 81fe504678cb5f53655d8c4b51c7e41f4084f98c providers.py
+M 100644 63fec197d27d05dcae26a6470dae57939265dbe4 social.py
+M 100644 622bcf90dc353cb8acc35ab3a991644ba88d39cf static/crest.svg
+M 100644 5d284e8e527cee9bb858ab701bc4b2d733f8c29e static/design.css
+M 100644 d730bf37e29bfa7ee4799bc8c02589a8d264ebd3 static/events.js
+M 100644 c98b5dd6f37812bd764f35d6e965a0b6c4083f4d static/index.html
+M 100644 e6470886ff379066d99ca957f0efc32760e7e2ed static/library.png
+M 100644 d10a1aaee0278f3e52b5dd120b763d274eabf1a4 static/main.js
+M 100644 a1711474c07e7dde18fb4836874d72a807d66e2e static/pages.js
+M 100644 fb32104d292bdf66c7be328de6c0c5efa9e0e0b9 tests/browser.py
+M 100644 8eb0eee442092db9b01df50e43891599ee07672d tests/test_devotion.py
+
+commit refs/heads/master
+mark :3
+original-oid 11c1910edf8def03af8d042f65da09fa5e3905a9
+author Project Devotion <devotion@localhost> 1798194381 -0800
+committer Project Devotion <devotion@localhost> 1798194381 -0800
+data 111
+Prepare 2.0.0 test release with portrait workflow, dialogue feedback, recovery, launchers and deployment notes
+from :2
+M 100644 6cb8429933dc5cf72a56f6df767e692e7432093b .dockerignore
+M 100644 6f2eee61da3a8dff74d69647b78687456be504ea .env.example
+M 100644 b9e80477da96d816b2c7a34b976673d1c0a89dc2 .gitignore
+M 100644 63509654e7bed76e43804ceb4d5c17a8b71b5682 Dockerfile
+M 100644 69ff21d9c6e64e5978d55f21594a1d693dfd790a README.md
+M 100644 72fd9d21281046f34e0dd07b8834f6c65d957945 Start-Devotion.bat
+M 100644 606c4e7c0ee262dd7adc03b7b82caef21a75f094 app.py
+M 100644 36f5c8e8073ecb22d9142ba50d418cb61d8a136c backup.py
+M 100644 c61be5f987aba728d888781a611a0b111afc047b compose.yaml
+M 100644 388da71158ada22bdb03caec99b612a551df40ac docs/HOSTING.md
+M 100644 546e98963b10a4bbff22ff02d4d2811ebf85a977 docs/MODELS.md
+M 100644 10860a4ba717a6741df1f47ec7172cf4f6bf04b5 docs/TESTING.md
+M 100644 32e564369a1c52f16e8df458c172115c7e8aa307 engine.py
+M 100644 f67ba42694a619dc119ed3b789d5f011de131ab6 estate.py
+M 100644 97d1abc23eb7e4fedf088ffeb34f78ca8e468e96 providers.py
+M 100644 dd0d221e77764a6b8bd1032b3a3e053985efde58 pyproject.toml
+M 100644 394e6f78e5404e283e459061e9bc282993698ceb social.py
+M 100755 d4ebee94368a58c9b870bba0bc06d232072b5876 start.sh
+M 100644 38cd0efafb270094f46d1b0cfa4481af29f4b222 static/design.css
+M 100644 9cb3ce88fa544d3cf73e7b7c4a763349e78f8f12 static/events.js
+M 100644 bc837111a8dec0b056a70870c442ac7d91ae0bb8 static/index.html
+M 100644 3a257d6de8a3dae425427df587e6460a8ba12087 static/main.js
+M 100644 1f5ca286d3511171525437c4037e2c5c08df5556 static/pages.js
+M 100644 88c53cb53df6d399779587ee90b445c20dafbc5f tests/browser.py
+M 100644 266eb87d60bd0e0dbfefd64d5f50271939351443 tests/test_devotion.py
+
+commit refs/heads/feature/devotion-handy-v2.1
+mark :4
+original-oid 3c06d1a92b98f57f9d5ccc9ba5abd518a5b008cf
+author Project Devotion <devotion@localhost> 1798229031 -0800
+committer Project Devotion <devotion@localhost> 1798229031 -0800
+data 113
+Add direct Handy Adaptive v3 playback, trained motion previews, controller recovery and offline regression tests
+from :3
+M 100644 d25997bc2fed2841ff642a9f145fd5dfa8fecf60 README.md
+M 100644 8429c3df88d8f8904a840120b540f6816d611052 app.py
+M 100644 871b3d4241f98e533bcd5986c7a3cc266de319f3 compose.yaml
+M 100644 4fd43c4219cf7c1675b2ab5dd8310f3b52b87714 docs/HANDY.md
+M 100644 756827cf2d4bd5ba0c7ae9f31d1374042ebeaf64 docs/HOSTING.md
+M 100644 17847382537531778396dc1cadca883fe6db333d docs/TESTING.md
+M 100644 e1cf2cd40e4d7771af771cc65ec15bd0abc0cb3e engine.py
+M 100644 660a6ee3fcf4844e71824f5142cb12f2890228af handy.py
+M 100644 8d037df590f4d23fc89a64d6168e0cb1ca846c27 static/charstyle.js
+M 100644 ff8e2242f5016477e1e6cb3c977f03983cb919c2 static/design.css
+M 100644 d1f4a88077a703389ae37905b2b664a53f52f9c8 static/events.js
+M 100644 fd06f1ed23d5a4082da1a3b34ebb1869b1bc4b8c static/handy.js
+M 100644 8ace09518eaa967e980b4df6d404edf12d0e1a1b static/index.html
+M 100644 59aa040609a7fc999f781b7540a5060a2a83ca84 static/main.js
+M 100644 9a76146057548ace949ab7494f9280286c20f599 static/pages.js
+M 100644 32a73b12348b76d266f528079db93251ad5c3365 static/plan.js
+M 100644 ad3b6892fb3bd094d069f15a4d5457dad81358d7 static/synth.js
+M 100644 9fad126631e2bab6b47e5d105b7754d92a9922b8 tests/browser.py
+M 100644 ce331973846dddd7d54d823cc09f0a589325cadb tests/plans.mjs
+M 100644 5abee6571aa56125e18ac4406bb88ecd7a946f22 tests/test_handy.py
+
+commit refs/heads/feature/studio-provider-v2.1.1
+mark :5
+original-oid 45c93bb95f697b622d372b680d99f62f7da69514
+author Project Devotion <devotion@localhost> 1798231365 -0800
+committer Project Devotion <devotion@localhost> 1798231365 -0800
+data 113
+Let Studio defer styling to the image provider, preview wardrobe and conditioning, and report provider decisions
+from :4
+M 100644 8995e6132bf7614b714e0cfe6df88e41f5b19cea README.md
+M 100644 a0344511ba0819e37eaa9788ba931be3162a93fb app.py
+M 100644 3e1aa67505cad60a2a3ffdef47e124395ebe6fd4 compose.yaml
+M 100644 8250ae60edef1606d9a23e878ca07494b5ea940f docs/MODELS.md
+M 100644 c978bdc6766035e05830885411bb650bf846bae2 docs/TESTING.md
+M 100644 56a77fd8085be4008aa15bd4d6a48c0df220b061 engine.py
+M 100644 33c5057bf155243c1ab4d40a2603bbe66c4022ea providers.py
+M 100644 267085a80ffb1d2f1ad67c121f3641e0258ace79 static/events.js
+M 100644 9dbcc3c9cb6c0edd04d0d05ddd59e0261fb74ea1 static/pages.js
+M 100644 6b0e5cbeec63b72f960a93fc08a9a4c30a55b21b tests/browser.py
+M 100644 e907935cf481e453d2a7554979d390b534b57bd0 tests/test_devotion.py
+
+commit refs/heads/feature/devotion-3-prototype
+mark :6
+original-oid c2ccb50630ec879f9728278954e899e0f77c8b5d
+author Project Devotion <devotion@localhost> 1798236288 -0800
+committer Project Devotion <devotion@localhost> 1798236288 -0800
+data 122
+Build Devotion 3.0 prototype with a scoped Marinara companion, blind Model Lab, independent text routes and usage planner
+from :5
+M 100644 9589d0e3d52ac7fe9a47fa19dc2cba0f3a941060 README.md
+M 100644 e6103a2c1eef6273fc5051fd6708d1fb0b06ffcf Start-Devotion.bat
+M 100644 e3162a9fa6d3a04a6f2430a1c4a08a1d5fe861e8 app.py
+M 100644 7e9b13cf51f7ea1972c5601be466e63e9dd2cdb3 compose.yaml
+M 100644 2a6a917b7125fd5ede88cc7c054d0b0785ae3fb6 docs/MODELS.md
+M 100644 1abb0da6e3c7e1b057988d7b0dd789dc8936c6c1 docs/PROTOTYPE.md
+M 100644 931d5e901a99184a76eeb81697f7cf6c1a1e9ead docs/TESTING.md
+M 100644 77cbdffc2495dd2e8e1a0fd6f36e465a8945141a engine.py
+M 100644 53abb710b2105d0ded5e4592e614b8c684ab254b lab.py
+M 100644 683f2fea8c46763545c6923b1029f5451af217f1 marinara/build.py
+M 100644 495fa3056a3e798b165e501ab3095bca75686c2b marinara/extension.css
+M 100644 c36626039a4d4ef5606f50691a7bd90a36a5638a marinara/extension.js
+M 100644 1f876ad83c5fe357817eaeeaac3bf7d96460afae marinara/manifest.json
+M 100644 bae0139d3df13b6bc5ba83f5cc26109b7c1c6d67 providers.py
+M 100644 0b9a602e2d68be5e3a33dc8014b290c89f65c8fd static/Devotion-Marinara.zip
+M 100644 b2001ff68868343cf1ebe51573aa4cbb18f1544d static/bridge.js
+M 100644 df727e0875ac99f1650a3fd6a9251f27b13ee6ad static/comparison.html
+M 100644 440c73eeeaa98cd51d41f5103613c4f705006834 static/comparison.js
+M 100644 46037d48eb18cf987ebe2a8c6c398943532c70a8 static/design.css
+M 100644 30032c493ce32d589150e6027f0f56e6bf67903f static/events.js
+M 100644 7c854d876b8288f40487982ad2479d56af45c33f static/index.html
+M 100644 16fb4d33b721c6807cf9ab44d345d13741dbb076 static/lab.js
+M 100644 9bc038b0a1d1aecd6048e7371ac2e9975c64db5d static/main.js
+M 100644 9fb8715eb345ebbcc39882e517902add630153ac static/pages.js
+M 100644 673b8825e859fc33ac508e72141c76bb61b0b3f7 tests/companion.py
+M 100644 15e6948e85c5c274098f9ad6b23420605f3e0161 tests/test_lab.py
+
+commit refs/heads/feature/devotion-3-prototype-2
+mark :7
+original-oid 84d6a1fd0a21505cdb998a087f5e654f8533231b
+author Project Devotion <devotion@localhost> 1798237772 -0800
+committer Project Devotion <devotion@localhost> 1798237772 -0800
+data 114
+Develop Prototype 2 with estate rituals, editable training, scoped adult scene direction and provider diagnostics
+from :6
+M 100644 1e13f15108824f3853cff48a2a31e2cf90567190 README.md
+M 100644 b8a01f32153452714667c1d3f02be967279188bd app.py
+M 100644 98d36b0dd52c06bb8c9d0cea2fff01cfaba33911 compose.yaml
+M 100644 7ab77139211050135a6e5a7510747b7bb5a3805c curriculum.py
+M 100644 239b063934c76d1a813064d6b343070fdab2c495 docs/Devotion-Prototype-2-Audit.md
+M 100644 145947cdca728cf5dd9a7ac9cf34c876db46c3a4 docs/MODELS.md
+M 100644 a3971297144bd20fd36d1cec33fe1cd5a6d24e04 docs/PROTOTYPE.md
+M 100644 5e16c48b28cb3aea5d4e3457acaf8aa982517b9b docs/TESTING.md
+M 100644 cc47f4e2e338ba1f7783c5af8008da506a2ccc16 engine.py
+M 100644 12db3f63c89114cca665b21d287facb7d2ba84fb estate.py
+M 100644 d3c0d28328149d693fa3e60b70f80f1136d277db lab.py
+M 100644 0d544f23ab7b838eeb6e02849de79e25be749f80 manor.py
+M 100644 98bf0bba26bf28c1d82fce0cab72495a9cdded05 marinara/manifest.json
+M 100644 86f856126ea3c5cd1515873aa9b92d73bfb030cf providers.py
+M 100644 1adc837d8dad635ce3fc8a46417098908fa44245 scenes.py
+M 100644 dd8496289b67cd00120df646425ed357983f4a60 social.py
+M 100644 a569af72b207e875cc64997183e2d77cecc3f5a3 static/Devotion-Marinara.zip
+M 100644 c7a037cefbb5c81ac9c4eed478b3b5fa7bdee0aa static/bridge.js
+M 100644 6bf5fe5ea867e69f9710b63451b4a22373f2b11f static/comparison.html
+M 100644 860457ed367d46be82b46d455e46d9465b0741c5 static/design.css
+M 100644 b504194b2e5e5a831d99e74a63389790d77f1a57 static/events.js
+M 100644 3714b9df7e928e1760e6f06e2d46ae3749701ca5 static/house.js
+M 100644 824c91d2be28cb96ad5ff1d53626bce8520773b3 static/index.html
+M 100644 4fdd220ed6152b564e1ffee3316d429fbf1451c3 static/lab.js
+M 100644 c5f80fa6614db872d3822cdb2159d9b94b7340c7 static/main.js
+M 100644 8b77be3e1ef94aa2a48e248508115219b6b216fc static/pages.js
+M 100644 3d1bb4b343e64cdbb63900aa874cd3966743937d tests/companion.py
+M 100644 2318238a25a4077355486163bebf931d9b2cc1c3 tests/house_browser.py
+M 100644 5ca3609e206926a4fdadcd4cf1c238a72bb3439b tests/test_iteration.py
+
+commit refs/heads/feature/devotion-3-prototype-3
+mark :8
+original-oid ddc42e998d49fe47c2b060a32d49e936dad75018
+author Project Devotion <devotion@localhost> 1798257619 -0800
+committer Project Devotion <devotion@localhost> 1798257619 -0800
+data 123
+Build Prototype 3 with autonomous household plans, requests, skill practice, draft workshop and reversible resident resets
+from :7
+M 100644 9c8ec3989df5a5e66973170270f008d87f614342 README.md
+M 100644 cd9ca98cdaa7688db2f57581bd9f6b0ff8e255af app.py
+M 100644 f5159401859f33c788cbbe6cefe42fd3b5baa605 characters.py
+M 100644 5248ab0b644f9a5d3df73375beaa33785c4f7157 compose.yaml
+M 100644 46d78facc65acb221def4b783cf706c22691e34b docs/HOUSE-LIFE.md
+M 100644 5d95f238022bd95fa05feb73db6170db725a938f docs/PROTOTYPE.md
+M 100644 004541d86ac09d43a6e1ceffd012403422c6dcdc docs/TESTING.md
+M 100644 3c7334953f4d55b7d7c041e89eef76e57fb39b88 engine.py
+M 100644 8565792d623bea3bc5f593347f50d2083678eb02 estate.py
+M 100644 83244e0f4c6a1f39f1f6a10436751edeb8338ac1 life.py
+M 100644 4fe0248a9d051197a7d7dfa4b6ac0f1f2f8ed52c scenes.py
+M 100644 8f52dbb70f60ca2e7b1244ff794409989f3f902e social.py
+M 100644 c4c7939b6d3c08b7040f7fbe2107c0547d1dff98 static/design.css
+M 100644 d38114c11e6c8f7b90abbad48a8950bee177f0e7 static/events.js
+M 100644 2378ae667530b08af7d0a00ea3472e3148a5db60 static/index.html
+M 100644 a9393334fb7b5de661d823a0ac19628a9506f15a static/life.js
+M 100644 c68e2f225e8fc6eab2d24a11008248fcd27bede6 static/main.js
+M 100644 fb3bc936fe1f8975183b3031b7e3312f1f5be951 static/pages.js
+M 100644 f0659382ca641e7e4f5e96a90be6b9b8575514fb static/workshop.js
+M 100644 dcf491fd16e590c9d710ccae6fc2acc753961d84 tests/life_browser.py
+M 100644 9d035f49339e6273ec764db5641ed21ef1d21b77 tests/test_life.py
+
+commit refs/heads/feature/devotion-3-prototype-4
+mark :9
+original-oid 1701647ecfc2acb75778d9aedaab1be395b0cc72
+author Project Devotion <devotion@localhost> 1798260400 -0800
+committer Project Devotion <devotion@localhost> 1798260400 -0800
+data 111
+Build Prototype 4 with resident-led decisions, personal projects, lesson proposals and continuity across turns
+from :8
+M 100644 b6646a7ddc1a83e1f7c2c251320b4bcbab1a1133 README.md
+M 100644 4bcfab5b18495a278c4d9a9663c215b79054792a agency.py
+M 100644 3c2607b07bc5d8684e973e2763020f58f71b8635 app.py
+M 100644 2691e69eb8626db3216e2c5c3668eb413bb1d285 compose.yaml
+M 100644 80825f4c47e4a729538bf19bbcf82eb2d2b96cb7 docs/HOUSE-LIFE.md
+M 100644 196b149a38a3b389f2f546f5fc5a16fb1805d5e1 docs/PROTOTYPE-4.md
+M 100644 5a36c1f250a2002317d6b32c28c1505b60968268 docs/PROTOTYPE.md
+M 100644 7b3492692610ddef113027480d8310f4d59def06 docs/TESTING.md
+M 100644 6dcb948ef4bccb68cc4ef36741349e27ff9d727f engine.py
+M 100644 767db541b90b87af86b2dfbdaf502a3895ca61be estate.py
+M 100644 102489abad39efcdb26a63cff59181e3c9bfe095 life.py
+M 100644 3b1c8b5f8e1173cc1ed14a8a29b8d299dd044599 scenes.py
+M 100644 ff8cd3f4cd906eaa23cec891fd4f6e2381865ba7 social.py
+M 100644 25a2a036003bc57cc92c012ddb7e731a1c33f8ce static/agency.js
+M 100644 268fc7fc0e4000e61a655e5d42d14853469f76ab static/design.css
+M 100644 dfc06d43fec122164c3e9a7a7af2143e3e0b9c62 static/events.js
+M 100644 c06abd2fcdf6d84e75e174bc2ff21a59acd884b3 static/index.html
+M 100644 0b13415bd04eed2948f2c4f9ade8b4c97ba02217 static/lab.js
+M 100644 4a219f3948d3bc0fc616f65f39b8cd991417db79 static/life.js
+M 100644 2d75aeee2bb67dd3c157be53d606ddd6939ce4df static/main.js
+M 100644 c1e4ca80c5204cda840b6a62e76b3e77541c3b34 static/pages.js
+M 100644 c6f700fd304a4e508a7f13b4ba71a329efc4d119 tests/decision_browser.py
+M 100644 9be12c8995179afcb0b387d4590b07f6dd842219 tests/decision_soak.py
+M 100644 6971429fdb0dff122c569d3b06a5397605181fd2 tests/life_browser.py
+M 100644 6df0d705bdf95becbd4c93ed50a04ce3470ec3fa tests/test_agency.py
+
+reset refs/tags/v3.0.0-prototype.4
+from :9
+
+reset refs/tags/v3.0.0-prototype.3
+from :8
+
+reset refs/tags/v3.0.0-prototype.2
+from :7
+
+reset refs/tags/v3.0.0-prototype.1
+from :6
+
+reset refs/tags/v2.1.1
+from :5
+
+reset refs/tags/v2.1.0
+from :4
+
+reset refs/tags/v2.0.0
+from :3
+

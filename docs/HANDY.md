@@ -1,4 +1,4 @@
-# Handy control in Project Devotion 2.1
+# Handy control in Project Devotion
 
 The **Handy** page replaces Rehearsal. You can still preview and export motion offline. Live mode uses the Handy REST v3 service over the internet and the HSP buffered playback protocol. This release targets a physical Handy slider with firmware 4 or newer. It does not include Bluetooth, firmware 3, a fallback transport, automatic chat commands or background playback.
 
@@ -41,7 +41,7 @@ Start with a stationary, unloaded device, clear of obstructions. Keep access to 
 
 ## Implementation and verification
 
-The unmodified synth.js and charstyle.js modules are from your [Handy Adaptive repository](https://github.com/RyuNinja00/handy-adaptive). The Devotion adapter uses the extension’s v3 HSP approach with server-side validation, short buffers and a single owner. No running extension is required.
+The unmodified synth.js and charstyle.js modules are from the [Handy Adaptive repository](https://github.com/RyuNinja00/handy-adaptive). The Devotion adapter uses the extension’s v3 HSP approach with server-side validation, short buffers and a single owner. No running extension is required.
 
 - synth.js Git blob ad3b6892fb3bd094d069f15a4d5457dad81358d7
 - charstyle.js Git blob 8d037df590f4d23fc89a64d6168e0cb1ca846c27

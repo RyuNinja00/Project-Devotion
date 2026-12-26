@@ -1,5 +1,7 @@
 # Hosting and recovery
 
+For the complete first installation and update walkthrough, start with [Install Project Devotion](../INSTALL.md).
+
 Run a single server process per estate database. The software is meant for a private machine or trusted network. Keep the public internet away from the app. Use a private tunnel or HTTPS reverse proxy if accessing it remotely.
 
 ## Docker Compose

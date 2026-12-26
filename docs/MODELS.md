@@ -2,6 +2,8 @@
 
 See [Model Lab and provider selection](PROTOTYPE.md) for the new RedPill, NanoGPT and local presets. The Settings test below always exercises the custom endpoint. Choose Settings as the conversation route in Model Lab to use it for estate replies.
 
+See [Connect the first model](../INSTALL.md#connect-the-first-model) for the additional House life switch that enables AI decisions. A saved chat endpoint by itself leaves resident choices in Local mode.
+
 ## Scene direction
 
 Open **Messages → Scene** for a private conversation or a shared room. The settings remain local to that thread. **Inspect prompt** shows the draft and context before generation. Direct uses frank vocabulary where appropriate. Extended allows longer replies. These preferences never override boundaries. The default output limit is 420 tokens on the Settings route and 1,024 through Model Lab. You may select another limit for that conversation. The eight core Lab tasks and four D/s tasks have independent fixed comparison settings.

@@ -1,9 +1,35 @@
+# Local estates, auth, exports and full database backups
 data/
-__pycache__/
-*.pyc
-.env
+backups/
 *.sqlite*
-artifacts/
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+motion_library.json
+handy-profile.json
+*.funscript
+/private/
+/exports/
+/uploads/
+/generated_images/
 
+# Test runs, packages and editor state
+__pycache__/
+*.py[cod]
 .ruff_cache/
-.env.*.local
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+artifacts/
+dist/
+coverage/
+.coverage
+/Project-Devotion*.zip
+.DS_Store
+Thumbs.db

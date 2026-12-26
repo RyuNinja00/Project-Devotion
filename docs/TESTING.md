@@ -1,6 +1,29 @@
 # Version 3.0 Prototype 4 test notes
 
-The local version 1 milestone established the estate, server, assignment and approval flow, SQLite save and reload. Version 2 adds social events, memories, background time, group and private dialogue, a photo studio with likeness controls, feedback, saved branches, deployment and browser tests.
+[Developer handoff](../HANDOFF.md) · [Installation](../INSTALL.md) · [Version recovery](history/README.md)
+
+## Run the checks together
+
+The default check is suitable for a downloaded ZIP. Use Python 3.11+ from the project root. On Windows substitute `py -3` for `python3`.
+
+```sh
+python3 tools/check.py
+```
+
+This compares the packaged Marinara extension against its sources, runs the Python tests and simulates 14 days of decisions. Temporary data and simulated providers are used. No live model or hardware credentials are needed.
+
+For the complete suite, use a full Git clone with Node 24 available. The migration check reads the pinned Prototype 3 tree from Git. Install Playwright in a development Python environment, then run the following.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tools/check.py --full
+```
+
+The complete suite adds the migration check, JavaScript syntax, motion tests and five browser suites. Set `CHROMIUM` if using another local Chromium executable. The reference environment used Python 3.12.16, Node 24.24.0 and Playwright 1.62.0 on Linux. A single signed-out 401 during the main browser test is expected.
+
+To repeat only the upgrade from an old estate, run `python3 tests/upgrade_p3.py`. It creates a disposable Prototype 3 database, upgrades it, verifies an active lesson across a restart and restores a checkpoint. To regenerate the four user guide images with the bundled cast and a fresh offline session, run `python3 tools/guide_screens.py`. This replaces the screenshots in `docs/images`. Review the images before committing.
+
 
 ## Repeatable checks
 

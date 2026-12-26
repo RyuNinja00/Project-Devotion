@@ -1,0 +1,84 @@
+# Project Devotion · developer handoff
+
+**Baseline** · 3.0.0-prototype.4 · world schema 4 · [GitHub application snapshot](https://github.com/RyuNinja00/Project-Devotion/tree/67662ee406c114dc951f6bab03c594807641920e)
+
+[Installation](INSTALL.md) · [User guide](docs/USER-GUIDE.md) · [Prototype 4 design and audit](docs/PROTOTYPE-4.md) · [Tests](docs/TESTING.md) · [All earlier versions](docs/history/README.md)
+
+## Where to resume
+
+Start from the latest **main**. The import preserves nine stages of development, the six bundled images, all source files, tests, launchers and the Marinara companion. The documentation and verification update leaves the Prototype 4 application logic unchanged. The original local branch called `master` ends at 2.0.0. Use the [version map](docs/history/README.md) to identify older snapshots. The original Prototype 4 commit was `1701647ecfc2acb75778d9aedaab1be395b0cc72`. Its imported GitHub commit is `67662ee406c114dc951f6bab03c594807641920e`. Both refer to tree `81b23c0fc25e9a95b3fc8a1b7dcddf3ae1f04104`.
+
+The next useful step is a **live resident decision trial**. The full simulation and provider adapters have automated coverage using deterministic doubles. Whether an actual model makes interesting choices, retains an individual voice and responds to corrections still needs measurement. No provider won a live comparison during this import.
+
+### First session in a fresh clone
+
+1. Read the [user walkthrough](docs/USER-GUIDE.md) and [decision audit](docs/PROTOTYPE-4.md). Check current issues and changes since this baseline. Keep any newer user changes.
+2. Run `git status -sb` and `git log -5 --oneline` from the project root. Use a new topic branch for changes. For inspection alone, stay on main.
+3. Run `python3 tools/check.py` or `py -3 tools/check.py`. The default checks need only standard Python with SQLite. [Full checks](docs/TESTING.md) add Git, Node and browser tooling.
+4. Use a disposable save. On PowerShell set `$env:DEVOTION_DATA = Join-Path $env:TEMP ("devotion-" + [guid]::NewGuid())` and run `py -3 app.py --open`. In a POSIX shell use `DEVOTION_DATA="$(mktemp -d)" python3 app.py --open`. If another instance owns port 8797, also choose a different `DEVOTION_PORT`.
+5. Verify the health response, create a checkpoint, approve one lesson and let a resident choose a turn. A password generated for loopback is printed in the server terminal. Never paste it into a ticket or chat.
+6. Before shipping, rerun the affected tests, update the docs and record observed results and untested integrations here. Keep the runnable source on main. A ZIP is useful for distribution but cannot replace the history or a private database backup.
+
+## Product decisions to preserve
+
+- Blackthorn House is a single-owner simulation of fictional adults with consensual D/s roleplay. Residents have their own voices, ambitions, limits, opinions, rivalries, skills and requests. An important goal is believable initiative while the player is elsewhere.
+- The estate runs independently of Marinara. Standalone Python and SQLite keep the Windows trial simple. Docker supports an always-on Unraid host. The UI is plain JavaScript with no bundler or runtime package installation.
+- Local play works without credentials. Model Lab separates the primary conversation route from the estate route. RedPill, NanoGPT and a compatible local model host such as Glimmer can be selected. Model IDs in the lab are presets, and may need adjustment. The benchmark and budget planner are historical planning aids.
+- Experience accumulates in the save through decisions, instructions, corrections, memories, journals, practice, bonds and ratings. No weights are updated. Scripted activity and model-driven turns coexist. Model output alone cannot grant a grade, permission or privilege.
+- The image route is separately configured. Studio uses authorized identity references, optional wardrobe information and feedback. The standalone adapter uses its own configuration and queue. Chroma Likeness, ComfyUI and the Handy Adaptive trainer are separate projects.
+- A device pass always requires an explicit check and start. No model response, invitation, startup job or background decision should start hardware. Keep Stop, heartbeat, cancellation and failure recovery covered by tests. Use the [device guide](docs/HANDY.md) before any hardware trial.
+
+## Code map
+
+| Change | Start here | Regression coverage |
+| --- | --- | --- |
+| Server startup, authentication, database locking, background threads and HTTP routes | [app.py](app.py), [backup.py](backup.py) | [Server tests](tests/test_devotion.py) |
+| Action routing, state redaction, jobs, checkpoints, uploads and provider work | [engine.py](engine.py), [providers.py](providers.py) | [Server](tests/test_devotion.py), [integration](tests/test_iteration.py) |
+| Initial cast, skills, assignments, approval and time | [estate.py](estate.py), [curriculum.py](curriculum.py), [manor.py](manor.py) | [House workflow](tests/house_browser.py) |
+| Migrations, relationships, invitations, independent practice and drafts | [social.py](social.py), [life.py](life.py), [characters.py](characters.py) | [House life](tests/test_life.py), [workshop](tests/life_browser.py) |
+| Decision context, choices, votes, validation and project stages | [agency.py](agency.py), [decision UI](static/agency.js) | [23 decision tests](tests/test_agency.py), [browser](tests/decision_browser.py), [two-week simulation](tests/decision_soak.py) |
+| Prompt composition, group audience, provider routes and auditions | [scenes.py](scenes.py), [lab.py](lab.py), [lab UI](static/lab.js) | [Lab](tests/test_lab.py), [integration](tests/test_iteration.py) |
+| Routing, forms, rendering and styles | [script order](static/index.html), [navigation](static/main.js), [actions](static/events.js), [pages](static/pages.js), [styles](static/design.css) | [Main browser test](tests/browser.py) |
+| House UI, character maker and Academy | [life.js](static/life.js), [workshop.js](static/workshop.js), [house.js](static/house.js) | [Workshop](tests/life_browser.py), [rituals](tests/house_browser.py) |
+| Device controller, preview and motion generation | [handy.py](handy.py), [handy.js](static/handy.js), [plan.js](static/plan.js), [synth.js](static/synth.js), [charstyle.js](static/charstyle.js) | [Device service](tests/test_handy.py), [motion plans](tests/plans.mjs) |
+| Two-tab Marinara exchange | [estate bridge](static/bridge.js), [companion source](marinara/extension.js), [builder](marinara/build.py) | [Companion round trip](tests/companion.py) |
+
+## Follow one turn
+
+1. A browser action reaches `app.Handler`, then `engine.action`. The clock thread uses `app.update_time`. Both time paths reach `engine.simmer`. One app process owns one database. Each saved change increments the revision used by browser polling.
+2. `social.advance` loops over estate hours. `estate.tick` advances routines and lesson progress. `life.hour` resolves prior appointments, then `agency.carry_out` applies due choices before incidental meetings and independent work. Local choices can be planned inside this loop.
+3. In AI mode, `engine.simmer` considers a single automatic decision at the end of a time advance. `agency.suggest` rotates eligible residents. Manual requests use `agencyPlan`. `agency.plan` charges an attempt, captures the prompt fingerprint and queues a decision job.
+4. `app.run_job` takes a queued job, releases the database lock before provider I/O and rechecks the current state. `engine.work` chooses the estate route. `agency.generate` parses one allowed option and optional public dialogue. `agency.finish` drops stale work or stages the result. No provider text is evaluated as code.
+5. The next waking tick rechecks the guard, availability, training and house settings. A completed event changes state and can enter future prompts. The private decision diary, paired dialogue, public encounters and group chat have separate audiences. Prompt previews should remain local and side-effect free.
+
+### Persistence and failure cases
+
+- `DEVOTION_DATA/estate.sqlite3` defaults to `data/estate.sqlite3` under the app, or `/data/estate.sqlite3` inside the container. The `world` table holds JSON. Other tables hold media, saves, configuration and the current Lab run. Provider keys are stored on the server. Backups contain them.
+- `social.migrate` handles both startup and checkpoint restore. The resident initialization functions must remain safe on repeated calls. Include fixtures for old saves and newly created residents. A partially completed mentored lesson from Prototype 3 lacks attendance data and is treated as coached during migration.
+- Changes to the model endpoint or ID switch decisions to Local on demand. Restore disables the automatic clock and background generation. Stop cancels local work. A request already accepted externally may complete there. Restart cancels outstanding decision requests and preserves staged actions.
+- A slow model can lose its turn when the clock advances. A failed or malformed response can lead to a labeled fallback. A failed secondary writer uses local dialogue while keeping the primary AI action. Do not interpret a completed fallback as a successful provider test.
+- Independent rehearsal credit is capped at three per skill and applied on approval. Retain the last meaningful correction separately from approval feedback. Respect held visits, replies, existing assignments and the selected AI cast.
+- The recent history is bounded. The diary retains 64 recent entries plus pending choices. A resident has one latest personal project. Only selected context is included in model calls. Claims in the generated diary are distinct from the authoritative event and skill changes.
+
+## Suggested next test, before adding another simulation system
+
+Use synthetic profiles in a disposable estate with a manual clock. Start with one selected model, two residents, four attempts per estate day and optional pair writing disabled. Use a paid endpoint only when the account owner intends to spend requests. Keep the trial private.
+
+| Trial | What to observe |
+| --- | --- |
+| Give Elena and Jade different goals and the same free hour | Compare who they seek out, which skills they rehearse and whether their notes have distinct voices. |
+| Pin a specific cue, revise a lesson and approve it with different feedback | Inspect the next prompt for both the original correction and the approval note. Record whether the model uses them naturally. |
+| Encourage a type of action and decline a request | Inspect the next decision and later invitation. Watch for repetitive requests and excessive repetition of the same activity. |
+| Enable paired dialogue for one trial | Confirm that the second speaker responds to the first and that personal memories stay out of the shared writer’s prompt. |
+| Test a slower local route against the manual clock, then 6× | Record completion time, fallback reason, missed turns and actual call count. A 24× estate hour is only 150 seconds. |
+| Reopen an older save on a copy | Check profiles, draft shelf, lessons, bonds, requests, media and a restored checkpoint. Verify the old installation can still open its untouched original. |
+
+Record aggregate counts, latency and sanitized failure types. Keep real chats, credentials and personal images out of reports. Consider model-specific formatting adjustments or a better time budget only after collecting evidence. Other pending live checks include Windows launch, Docker/Unraid persistence, real Marinara pairing, image reference quality and optional physical device testing. These are suggested follow-up checks.
+
+## Release checklist
+
+- Run the [verification commands](docs/TESTING.md). Preserve the previous save upgrade path. Use `python3 tests/upgrade_p3.py` in a full clone to replay the Prototype 3 migration without a user database.
+- Rebuild the companion with `python3 marinara/build.py` after editing its source. Commit both the reviewed sources and `static/Devotion-Marinara.zip`.
+- When advancing the application version, inspect `app.VERSION`, the Compose image tag, the expected release checks in browser tests and the documentation. Increment the world schema only if persistence requires it.
+- Verify the new package from an empty directory, then from a copy of an older save. Check `git status`, `git diff --check` and the staged file list for credentials and personal files. Preserve the prior release snapshot.
+- Keep this handoff current with the commit or version being replaced, decisions made, tests actually run, what failed and the next test. Never store a live estate in Git.

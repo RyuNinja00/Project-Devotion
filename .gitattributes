@@ -1,0 +1,7 @@
+# Preserve reproducible companion builds on Windows and the original CRLF batch launcher.
+* text=auto eol=lf
+*.bat -text
+*.fast-export -text whitespace=-blank-at-eof
+*.jpg binary
+*.png binary
+*.zip binary
