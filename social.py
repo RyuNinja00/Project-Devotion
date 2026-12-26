@@ -1,5 +1,6 @@
 import re
 
+import agency
 import characters
 import curriculum
 import life
@@ -360,7 +361,12 @@ def decide(s, d):
 
 
 def migrate(s):
-    s.update(version=3)
+    if s.get("version", 1) < 4:
+        for t in s.get("tasks", []):
+            if t.get("mentor") and t.get("done", 0):
+                t.setdefault("coached", True)
+    s.update(version=4)
+    agency.initialize(s)
     characters.initialize(s)
     life.initialize(s)
     for k, v in dict(
@@ -432,7 +438,7 @@ def advance(s, n):
         followup(s, rng)
         busy = set()
         if not 7 <= s["time"] % 24 < 23:
-            life.hour(s, rng, busy, encounter, CHALLENGES)
+            life.hour(s, rng, busy, encounter, CHALLENGES, agency.carry_out)
             continue
         for t in s["tasks"]:
             if t["state"] not in ("Practicing", "Ready") or t["created"] >= s["time"]:
@@ -440,15 +446,20 @@ def advance(s, n):
             if t["state"] == "Ready" and t.get("presented"):
                 continue
             a, b = t["resident"], t["mentor"]
+            if person(s, a)["hold"] > s["time"]:
+                continue
             busy.add(a)
             p = person(s, a)
             if (
                 b
                 and b not in busy
+                and person(s, b)["hold"] <= s["time"]
+                and not life.replying(s, b)
                 and not (active(s, b) and active(s, b)["state"] != "Ready")
             ):
                 q = person(s, b)
                 q.update(room="Practice room", activity="Coaching " + p["name"])
+                t["coached"] = True
                 busy.add(b)
                 if t["done"] == 1:
                     link = pair(s, a, b)
@@ -492,7 +503,11 @@ def advance(s, n):
                         if t["feedback"]
                         else ""
                     )
-        new.extend(life.hour(s, rng, busy, encounter, CHALLENGES))
+        new.extend(life.hour(s, rng, busy, encounter, CHALLENGES, agency.carry_out))
+        if s["agency"]["mode"] == "Local":
+            actor = agency.suggest(s)
+            if actor:
+                agency.plan(s, actor, {}, None)
     return new
 
 
@@ -557,6 +572,10 @@ def context(s, i, public=False, query=""):
             for x in s.get("life", {}).get("letters", [])
             if x["who"][0] == i
         ][:2]
+        facts["recent decisions"] = agency.recent(s, i)[:2] if "agency" in s else []
+        project = s.get("agency", {}).get("projects", {}).get(i)
+        if project:
+            facts["personal project"] = project
         facts["interests"] = r["interests"]
         facts["earned privileges"] = [g["text"] for g in r.get("privileges", [])]
         ratings = r.get("feedback", [])
@@ -599,6 +618,38 @@ def offline(s, i, msg, shared=False):
     r = person(s, i)
     t = active(s, i)
     m = msg.lower()
+    if not shared and "agency" in s:
+        project = s["agency"]["projects"].get(i)
+        if project and "project" in m:
+            return (
+                project["title"]
+                + " · "
+                + project.get("result", project["steps"][-1]["body"])
+            )
+        if any(
+            word in m for word in ("your plans", "your plan", "planning", "later today")
+        ):
+            upcoming = next((z for z in agency.current(s) if z["who"][0] == i), None)
+            if upcoming:
+                return (
+                    "I plan to "
+                    + upcoming["title"][:1].lower()
+                    + upcoming["title"][1:]
+                    + ". "
+                    + upcoming["goal"]
+                )
+        if any(
+            word in m
+            for word in (
+                "your decision",
+                "what did you choose",
+                "why did you",
+                "your goal",
+            )
+        ):
+            rows = agency.recent(s, i)
+            if rows:
+                return rows[0]["diary"] + " " + rows[0]["goal"]
     if not shared and any(
         word in m for word in ("your plans", "your plan", "planning", "later today")
     ):

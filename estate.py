@@ -515,6 +515,8 @@ def lesson(s, d):
         ):
             invitation.update(status="Assigned", answered=s["time"])
     s["tasks"].insert(0, t)
+    # A new assignment from the player supersedes an older room invitation.
+    r["hold"] = 0
     r["mentor"] = m
     chat(s, r["id"], "me", f"Lesson · {skill}\n" + t["brief"])
     event(
@@ -537,12 +539,19 @@ def review(s, d):
         journal(s, r, "We set aside the assignment on " + t["skill"].lower() + ".")
         return
     require(t["state"] == "Ready", "Practice is still in progress.")
+    # Keep the last actionable correction when final approval has different feedback.
+    if t["feedback"]:
+        t["correction"] = t["feedback"]
     t["feedback"] = field(d.get("feedback", ""), 600)
     if result == "approve":
         t["state"] = "Approved"
         k = t["skill"]
         before = r["skills"][k]
-        gain = 2 + round((100 - before) * 0.06) + int(bool(t["mentor"]))
+        gain = (
+            2
+            + round((100 - before) * 0.06)
+            + int(bool(t["mentor"] and t.get("coached", False)))
+        )
         practice = r.get("study", {}).get(k)
         if practice:
             t["bonus"] = min(practice["bonus"], max(0, 100 - before - gain))
@@ -569,11 +578,18 @@ def review(s, d):
             )
             grants.insert(0, dict(id=uid(), skill=k, text=privilege, at=s["time"]))
         r["rules"].insert(
-            0, dict(id=uid(), text=t["brief"], note=t["feedback"], skill=k)
+            0,
+            dict(
+                id=uid(),
+                text=t["brief"],
+                note=t["feedback"],
+                correction=t.get("correction", ""),
+                skill=k,
+            ),
         )
         del r["rules"][80:]
     else:
-        t.update(state="Assigned", done=0, presented=False)
+        t.update(state="Assigned", done=0, presented=False, coached=False)
         t.pop("demo", None)
         r["mood"] = "Determined"
         journal(s, r, "What I’ll try next time: " + (t["feedback"] or t["brief"]))
@@ -607,6 +623,8 @@ def tick(s):
         if t["state"] not in ("Assigned", "Practicing") or h < 7 or h >= 23:
             continue
         r = person(s, t["resident"])
+        if r["hold"] > s["time"]:
+            continue
         t["done"] += 1
         t["state"] = "Practicing"
         r.update(
@@ -632,6 +650,7 @@ def tick(s):
                 [r["id"]],
                 "Practice room",
                 kind="Lesson",
+                private=True,
             )
     return rng
 

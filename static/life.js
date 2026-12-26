@@ -54,19 +54,19 @@ function clockPanel() {
  ${check("Residents can seek each other out and make plans", "social", x.social)}
  ${check("Allow independent practice and rehearsal credits", "practice", x.practice)}
  ${tiny("Turning off social visits cancels pending resident plans. Assigned lessons and your own arrangements continue.")}
- ${s.background || s.photoAuto ? notes("You have enabled background generation in Settings. Advancing time may incur provider charges.") : notes("The simulation runs locally. It never starts the Handy.")}
+ ${s.background || s.photoAuto || (s.agency.mode === "AI" && s.agency.auto) ? notes("Background generation is enabled. Advancing time may incur provider charges.") : notes("The simulation runs locally. It never starts the Handy.")}
  ${submit("Apply routine")}</form>`,
   );
 }
 function requestCard(x) {
   const [i, j] = x.who,
     r = person(i),
-    study = x.kind === "Demonstration";
+    study = ["Demonstration", "Proposal"].includes(x.kind);
   const occupied = x.who.some((id) =>
     s.tasks.some((t) => t.resident === id && t.state !== "Approved"),
   );
   return `<article class="panel envelope"><div class="spread wraprow"><div class="row">${avatar(r, 50)}<div>${meta(stamp(x.at))}<h3>${h(r.name)}</h3></div></div>${badge(j ? "With " + person(j).name : x.kind)}</div>
- <blockquote>${h(x.body)}</blockquote>${tiny((study ? "One-hour assignment" : x.room) + " · until " + stamp(x.until))}
+ <blockquote>${h(x.body)}</blockquote>${study && !x.body.includes(x.brief) ? meta("Proposed exercise · " + x.skill) + notes(x.brief) : ""}${tiny((study ? "One-hour assignment" : x.room) + " · until " + stamp(x.until))}
  <div class="row wraprow mt">${
    occupied
      ? B(
@@ -83,7 +83,7 @@ function requestCard(x) {
          x.id,
          "gold",
        )
- }${B("Encourage", "life-encourage", x.id)}${B("Later · 6h", "life-later", x.id)}${B("Decline", "life-decline", x.id, "flat")}${B("Message", "chat", i, "link")}</div></article>`;
+ }${study && !occupied ? B("Edit first", "life-edit", x.id) : ""}${B("Encourage", "life-encourage", x.id)}${B("Later · 6h", "life-later", x.id)}${B("Decline", "life-decline", x.id, "flat")}${B("Message", "chat", i, "link")}</div></article>`;
 }
 function studyList(r) {
   const entries = Object.entries(r.study).sort((a, b) => b[1].at - a[1].at);
@@ -95,11 +95,23 @@ function studyList(r) {
     .join("");
 }
 function houseLife() {
+  if (decisionTab !== "Overview") {
+    return (
+      section(
+        "House life",
+        `<div class="row wraprow">${btn("Clock", clockName(), "life-clock")}${btn("next", "Advance", "advance", "", "gold")}</div>`,
+      ) +
+      lifeTabs() +
+      (decisionTab === "Decisions" ? decisionFeed() : projectPage())
+    );
+  }
   const x = s.life,
     letters = openLetters(),
     older = x.letters.filter((z) => !letters.includes(z)),
     events = s.events.filter((e) =>
-      ["Outcome", "Encounter", "Practice", "Plan", "Bond"].includes(e.kind),
+      ["Outcome", "Encounter", "Practice", "Plan", "Bond", "Decision"].includes(
+        e.kind,
+      ),
     ),
     plans = x.plans.slice().sort((a, b) => a.at - b.at);
   const stats = Object.entries(x.tally)
@@ -113,7 +125,8 @@ function houseLife() {
       "House life",
       `<div class="row wraprow">${btn("Clock", clockName(), "life-clock")}${btn("next", "Advance", "advance", "", "gold")}</div>`,
     ) +
-    `<section class="lifeSummary panel"><div class="spread wraprow"><div>${meta("Since " + stamp(x.since))}<h3>${s.time === x.since ? "A fresh page" : s.time - x.since + (s.time - x.since === 1 ? " estate hour later" : " estate hours later")}</h3></div>${B("Mark caught up", "life-read", "", "flat")}</div><div class="lifeStats">${stats}</div></section>
+    lifeTabs() +
+    `<section class="lifeSummary panel"><div class="spread wraprow"><div>${meta("Since " + stamp(x.since))}<h3>${s.time === x.since ? "A fresh page" : s.time - x.since + (s.time - x.since === 1 ? " estate hour later" : " estate hours later")}</h3></div>${B("Mark caught up", "life-read", "", "flat")}</div><div class="lifeStats">${stats}</div></section>${decisionBanner()}
  <div class="columns homeBottom"><div>${section("For your attention", badge(x.cadence))}
  ${letters.map(requestCard).join("") || panel("The writing desk", notes(x.cadence === "Off" ? "Requests are off. Open the clock to change this." : "No invitations are waiting. Residents write during waking hours. Messages stay in their private conversations.") + btn("Clock", "Set the routine", "life-clock"))}
  ${older.length ? `<details class="letterArchive"><summary>Earlier and deferred requests · ${older.length}</summary>${older.map((z) => `<div class="line">${B(h(person(z.who[0]).name), "chat", z.who[0], "link")} ${tiny(z.status === "Open" ? "Returns " + stamp(z.visible) : z.status + " · " + stamp(z.at))}${notes(z.body)}</div>`).join("")}</details>` : ""}
@@ -168,10 +181,19 @@ async function lifeAction(op, v) {
   }
   const x = s.life.letters.find((z) => z.id === v);
   if (!x) throw Error("Invitation no longer available.");
+  if (op === "life-edit") {
+    go("Academy", x.who[0]);
+    lesson(x.skill);
+    const f = $("#lesson");
+    f.elements.brief.value = x.brief;
+    f.elements.duration.value = "1";
+    f.elements.brief.focus();
+    return;
+  }
   const choice = op[5].toUpperCase() + op.slice(6);
   const kind = await act("respond", { id: v, choice }, false);
   if (choice === "Accept") {
-    if (kind === "Demonstration") go("Academy", x.who[0]);
+    if (["Demonstration", "Proposal"].includes(kind)) go("Academy", x.who[0]);
     else {
       go("Messages", x.who[0]);
       if (kind === "Together") {

@@ -7,6 +7,7 @@ import random
 import time
 from pathlib import Path
 
+import agency
 import characters
 import curriculum
 import lab
@@ -56,6 +57,7 @@ def public(c, s, version):
     data = {
         **s,
         "release": version,
+        "agency": agency.status(s),
         "config": prefs,
         "lab": lab.info(cfg),
         "rooms": ROOMS,
@@ -81,7 +83,12 @@ def public(c, s, version):
     for shown, original in zip(data["jobs"], s["jobs"]):
         if original["kind"] == "reply":
             shown["thread"] = original["payload"].get("thread")
+    data["agency"]["records"] = [
+        {k: v for k, v in x.items() if k not in ("guard", "lines", "message")}
+        for x in data["agency"]["records"]
+    ]
     if s["view"] == "Immersive":
+        data["agency"].update(records=[], tastes={}, projects={})
         data["events"] = [
             e
             for e in s["events"]
@@ -304,6 +311,7 @@ def converse(c, s, d):
 
 
 def halt(s):
+    agency.pause(s, "Estate stopped.")
     s.update(paused=True, speed=0)
     for j in pending(s):
         j["status"] = "Cancelled"
@@ -313,6 +321,9 @@ def halt(s):
 def simmer(c, s, n):
     recent = [e for e in S.advance(s, n) if not e["private"]]
     cfg = lab.routed(config(c), True)
+    candidate = agency.suggest(s) if s["agency"]["mode"] == "AI" else None
+    if candidate and not pending(s):
+        agency.plan(s, candidate, cfg, queue)
     if (
         recent
         and s["background"]
@@ -369,6 +380,18 @@ def checkpoint(c, s, name):
     return token
 
 
+def route_changed(s, old, new):
+    a = s["agency"]
+    if a["mode"] == "AI":
+        before, after = lab.routed(old, True), lab.routed(new, True)
+        if (before["text_url"], before["text_model"]) != (
+            after["text_url"],
+            after["text_model"],
+        ):
+            agency.pause(s, "Estate model changed.")
+            a.update(mode="Local", auto=False, chat=False, dialogue=False)
+
+
 def action(c, s, d):
     act = field(d.get("action"), 40, True)
     if act == "stop":
@@ -399,6 +422,16 @@ def action(c, s, d):
             "Wait for this conversation to finish first.",
         )
         return scenes.save(s, d)
+    if act == "agencySettings":
+        return agency.configure(s, d, lab.routed(config(c), True))
+    if act == "agencyVote":
+        return agency.feedback(s, d)
+    if act == "agencyCancel":
+        return agency.cancel(s, d)
+    if act == "agencyPlan":
+        return agency.plan(
+            s, d.get("id"), lab.routed(config(c), True), queue, manual=True
+        )
     if act == "lifeSettings":
         life.configure(s, d)
         speed = number(d.get("speed"), 0, 60)
@@ -419,6 +452,7 @@ def action(c, s, d):
         require(not pending(s), "Wait for the generation queue to finish.")
         token = checkpoint(c, s, "Before " + mode + " · " + s["people"][i]["name"])
         characters.reset(s, i, mode)
+        agency.reset(s, i, mode)
         return token
     if act == "course":
         result = course(s, d)
@@ -432,11 +466,13 @@ def action(c, s, d):
             "Finish active jobs and auditions before changing routes.",
         )
         cfg = lab.configure(config(c), d)
+        route_changed(s, config(c), cfg)
         c.execute("replace into config values(1,?)", (json.dumps(cfg),))
         return
     if act == "config":
         require(not pending(s), "Wait for active jobs before switching models.")
         cfg = P.config(config(c), d)
+        route_changed(s, config(c), cfg)
         c.execute("replace into config values(1,?)", (json.dumps(cfg),))
         return
     if act == "probe":
@@ -465,6 +501,8 @@ def action(c, s, d):
             photoAuto=False,
             background=False,
         )
+        agency.pause(s, "Checkpoint restored.")
+        s["agency"].update(mode="Local", auto=False, chat=False, dialogue=False)
         return
     if act == "cancel":
         j = find(s["jobs"], d.get("job"))
@@ -474,6 +512,7 @@ def action(c, s, d):
     if act == "retry":
         j = find(s["jobs"], d.get("job"))
         require(j["status"] == "Failed", "Only failed jobs can be retried.")
+        require(j["kind"] != "decision", "Request a fresh choice from House life.")
         p = j["payload"]
         if j["kind"] == "photo":
             cfg = config(c)
@@ -619,6 +658,15 @@ def work(c, s, job):
     """Capture exactly the information needed by the worker while the DB is locked."""
     kind, p = job["kind"], job["payload"]
     cfg = config(c)
+    if kind == "decision":
+        cfg = lab.routed(cfg, True)
+        require(
+            p["endpoint"] == cfg["text_url"]
+            and p["model"] == cfg["text_model"]
+            and agency.unchanged(s, job),
+            "Resident context changed. Ask again.",
+        )
+        return cfg, (s, p["actor"], agency.dossier(s, p["actor"]))
     if kind == "photo":
         return cfg, [get_media(c, path) for path in p["refs"]]
     if kind in ("reply", "dialogue", "author"):
@@ -655,6 +703,8 @@ def work(c, s, job):
 
 def perform(job, cfg, args, active=lambda: True):
     p = job["payload"]
+    if job["kind"] == "decision":
+        return agency.generate(cfg, *args, P.text, active)
     if job["kind"] == "photo":
         return P.render(cfg, p, args)
     if job["kind"] == "probe":
@@ -674,6 +724,8 @@ def perform(job, cfg, args, active=lambda: True):
 def finish(c, s, j, result):
     p = j["payload"]
     kind = j["kind"]
+    if kind == "decision":
+        return agency.finish(s, j, result)
     if kind == "photo":
         path = upload(c, result)
         for i in p["ids"]:

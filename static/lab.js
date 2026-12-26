@@ -50,8 +50,8 @@ function labPage() {
     content = `<div class="duo"><form class="panel" id="lab-keys"><h3>Provider access</h3>${notes("Optional. Keys stay in the server’s SQLite database. Protect the database and backups. Use subscription-only keys and disable paid overages before testing.")}${credential("redpill", "RedPill Lite")}${credential("nano", "NanoGPT")}<hr/><h3>Local inference</h3>${input("OpenAI-compatible base URL", "local_url", c.local_url, "url", "required")}${input("Loaded model ID", "local_model", c.local_model)}${credential("local", "Local key if required")}${tiny("Docker users should enter a trusted address reachable from the container. Changing the address clears the old key.")}${submit("Save connections")}</form>
  <div><form class="panel" id="lab-routes"><h3>Use in the estate</h3>${notes("Changing routes affects future replies. No automatic provider switch. Select Settings to use your existing endpoint or scripted mode when it is empty.")}
  ${select("Private & group conversations", "main_route", [["custom", "Settings · " + (c.text_model || "Scripted")], ...choose], c.main_route)}
- ${select("Two-person background dialogue", "estate_route", [["main", "Same as conversations"], ["off", "No model calls"], ...choose], c.estate_route)}
- ${tiny("Background generation also requires the household setting. Cloud routes send the relevant character and scene details to that provider.")}
+ ${select("Estate decisions and background dialogue", "estate_route", [["main", "Same as conversations"], ["off", "No model calls"], ...choose], c.estate_route)}
+ ${tiny("Enable resident decisions in House life. Background dialogue has its own switch in Settings. Changing the estate model turns off AI decisions until you enable them again.")}
  ${submit("Apply routes")}${B("House settings", "nav", "Settings")}</form>
  ${panel("Available builds", choices.map(([, m]) => `<div class="line"><b>${h(m.label)}</b><div>${tiny(m.model || "Enter your loaded ID")}</div></div>`).join(""))}</div></div>`;
   } else if (labView === "Scenarios") {

@@ -118,11 +118,13 @@ def pack(facts, budget):
         "practice",
         "initiative",
         "independent practice",
+        "personal project",
         "outfit",
         "style balance (positive means more)",
         "proposed next lesson",
     )
     many = (
+        "recent decisions",
         "requests",
         "personal plans",
         "earned privileges",

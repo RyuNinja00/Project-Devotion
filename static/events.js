@@ -89,6 +89,17 @@ document.addEventListener("submit", async (e) => {
       modal.close();
       return toast("The writer will leave the character in Drafts.");
     }
+    if (k === "mind-settings") {
+      d.selected = people()
+        .filter((r) => d["resident-" + r.id])
+        .map((r) => r.id);
+      await act("agencySettings", d, false);
+      modal.close();
+      decisionTab = "Decisions";
+      decisionFilter = "";
+      render();
+      return toast("Decision settings saved.");
+    }
     if (k === "life-settings") {
       await act("lifeSettings", { ...d, speed: Number(d.speed) });
       modal.close();
@@ -201,6 +212,7 @@ document.addEventListener("click", async (e) => {
   const op = b.dataset.op,
     v = b.dataset.v;
   try {
+    if (op.startsWith("mind-")) return await mindAction(op, v);
     if (op.startsWith("life-")) return await lifeAction(op, v);
     if (op.startsWith("maker-")) return await makerAction(op, v);
     if (op.startsWith("house-")) return await houseAction(op, v);
@@ -228,7 +240,13 @@ document.addEventListener("click", async (e) => {
       login();
       return;
     }
-    if (op === "nav") return go(v);
+    if (op === "nav") {
+      if (v === "House life") {
+        decisionTab = "Overview";
+        decisionFilter = "";
+      }
+      return go(v);
+    }
     if (op === "pick") {
       who = v;
       render();
@@ -284,7 +302,11 @@ document.addEventListener("click", async (e) => {
       openBox(
         "Advance the clock",
         notes(
-          "Residents will move, practice and meet. Background options in Settings can send generation requests.",
+          s.agency.job
+            ? "A resident is still deciding. Advancing now discards the unfinished decision. A request already sent may count toward your provider plan."
+            : s.agency.mode === "AI" && s.agency.auto
+              ? "Automatic AI decisions are on. Advancing may send a resident’s private context to the estate model. Check House life for the daily limit."
+              : "Residents will move, practice and meet. Background options in Settings can send generation requests.",
         ) +
           `<div class="duo">${[1, 2, 4, 8, 12, 24].map((n) => B("+" + n + " h · " + T(s.time + n), "step", n)).join("")}</div>`,
       );
@@ -445,6 +467,10 @@ document.addEventListener("click", async (e) => {
         drafts = {};
         scenePicks = {};
         await act(op, { save: v }, false);
+        if (op === "restore") {
+          decisionFilter = "";
+          decisionTab = "Overview";
+        }
         go(op === "restore" ? "Estate" : "Vault");
       }
       return;

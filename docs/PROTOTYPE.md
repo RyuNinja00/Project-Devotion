@@ -1,6 +1,6 @@
-# Project Devotion 3.0 · Prototype 3
+# Project Devotion 3.0 · Prototype 4
 
-Start with [House life and the character workshop](HOUSE-LIFE.md). The [Prototype 2 review](Devotion-Prototype-2-Audit.md) covers the earlier training changes. The bundled Devotion-Marinara.zip uses the same tab protocol as Prototype 1. An existing companion still works. The new preview options and note-to-lesson flow run in the estate tab.
+Start with [AI decisions and the Prototype 3 review](PROTOTYPE-4.md), then [House life and the character workshop](HOUSE-LIFE.md). The [Prototype 2 review](Devotion-Prototype-2-Audit.md) covers the earlier training changes. The bundled Devotion-Marinara.zip uses the same tab protocol as Prototype 1. An existing companion still works. The new preview options and note-to-lesson flow run in the estate tab.
 
 ## A ten-minute tour
 
@@ -35,7 +35,7 @@ If the button is absent, confirm full page access and that the chat composer has
 - **Audition** takes one to six models. Quick uses 4 requests per model, Continuity uses 3 D/s dynamics uses 4 and Core uses 8. Each is an independent non-streaming text call at temperature 0.75 with up to 1,024 output tokens. Some reasoning models may run out of output tokens. The long recall task replays 100 scripted exchanges in one call. Timing is total response time and excludes the browser’s request to Devotion. Empty answers, invalid protocol responses and HTTP errors stop the batch. Format or content check failures are recorded and the batch continues. No automatic retries.
 - Score from 1 to 5. Labels are randomized per run and fixed within a run. A high score on mechanical checks alone does not establish personality, judgment or quality. Reveal before exporting if the JSON should identify the models. A demo is always marked as scripted. The database keeps one audition outside estate checkpoints. Export before removing it. Up to 48 calls are possible in a full run.
 - Keep the tab open during an audition. If interrupted, reopen the Lab and choose **Continue** after the current call finishes, or **Stop audition**. A server restart, estate Stop, sign-out or restored checkpoint ends a running batch. A request already sent may still use quota. In multi-tab sessions refresh the Lab before continuing.
-- **Apply routes** sets primary conversation and background dialogue separately. Regular background dialogue still requires the household setting. Choosing the Settings route uses your existing endpoint. With that empty, the estate uses scripted replies. Provider errors never trigger a fallback. A scene in a group conversation can issue up to four calls.
+- **Apply routes** sets primary conversation separately from estate decisions and background dialogue. Regular background dialogue still requires the household setting. Choosing the Settings route uses your existing endpoint. With that empty, the estate uses scripted replies. Conversation errors stay on the chosen provider. For decisions only, an invalid or failed response can produce a labeled local choice. A scene in a group conversation can issue up to four calls.
 - Keys are stored on the server in SQLite. They are redacted from the client and exports. Protect the database and backups. Switch active routes away from a provider before deleting its key.
 
 ## Limits of this build

@@ -27,7 +27,7 @@ HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "3.0.0-prototype.3"
+VERSION = "3.0.0-prototype.4"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -78,6 +78,9 @@ def init():
         if not s["clock"]:
             s["clock"] = time.time()
         for j in V.pending(s):
+            if j["kind"] == "decision":
+                j.update(status="Cancelled", label="Decision cancelled on restart")
+                continue
             if j["status"] == "Working":
                 j.update(
                     status="Failed",
@@ -154,12 +157,20 @@ def run_job():
 
         def active():
             with db() as connection:
+                latest = load(connection)
                 return any(
                     queued["id"] == j["id"] and queued["status"] == "Working"
-                    for queued in load(connection)["jobs"]
-                )
+                    for queued in latest["jobs"]
+                ) and (j["kind"] != "decision" or V.agency.unchanged(latest, j))
 
         if not active():
+            if j["kind"] == "decision":
+                with db() as c:
+                    latest = load(c)
+                    for item in latest["jobs"]:
+                        if item["id"] == j["id"] and item["status"] == "Working":
+                            item["status"] = "Cancelled"
+                            save(c, latest)
             return True
         res = V.perform(j, cfg, args, active)
         with db() as c:
@@ -173,6 +184,14 @@ def run_job():
             latest = load(c)
             for k in latest["jobs"]:
                 if k["id"] == j["id"] and k["status"] == "Working":
+                    if k["kind"] == "decision":
+                        detail = (
+                            str(ex)[:180]
+                            if type(ex) is ValueError
+                            else "Model unavailable or malformed response."
+                        )
+                        V.agency.finish(latest, k, None, detail)
+                        continue
                     k.update(
                         status="Failed",
                         error=str(ex)[:240]
@@ -294,6 +313,9 @@ class Handler(BaseHTTPRequestHandler):
         token = self.session()
         if SESSIONS.get(token, 0) <= time.time():
             return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/decision-preview":
+            with db() as c:
+                return self.send(200, V.agency.preview(load(c), d.get("id")))
         if post and url == "/prompt-preview":
             if V.is_stop(d.get("message")):
                 return self.send(200, {"stop": True})

@@ -1,4 +1,4 @@
-# Version 3.0 Prototype 3 test notes
+# Version 3.0 Prototype 4 test notes
 
 The local version 1 milestone established the estate, server, assignment and approval flow, SQLite save and reload. Version 2 adds social events, memories, background time, group and private dialogue, a photo studio with likeness controls, feedback, saved branches, deployment and browser tests.
 
@@ -10,7 +10,7 @@ From the extracted directory use Python 3.11 or newer.
 python -m unittest discover -s tests -v
 ```
 
-The 106 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
+The 129 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
 
 The device tests use an in-process Handy service double. They check the REST envelope, read-only preflight, firmware and capability gates, stroke and speed limits, initiating-tab ownership, single-use permits, lost Play replies, quota handling, buffering, starvation, missing heartbeats during blocked requests, urgent and final stops, unconfirmed stop handling and estate safewords.
 
@@ -25,6 +25,7 @@ python tests/browser.py
 python tests/companion.py
 python tests/house_browser.py
 python tests/life_browser.py
+python tests/decision_browser.py
 ```
 
 The browser test starts a disposable server and provider fixture, checks navigation at 1440, 390 and 320 CSS pixels, then exercises training, private feedback, shared events, room changes, gallery imports, model settings, a two-person queued photo, chat while typing, profile creation, restore and stop/resume. The browser also checks library and profile import, waveform export, manual start, heartbeat, Escape, navigation, Stop and physical recovery prompts against the simulated Handy. The first signed-out request to /state intentionally gets HTTP 401. Testing uses temporary data, not a running user's estate.
@@ -35,9 +36,17 @@ The companion test loads the shipping extension ZIP into a simulated Marinara ta
 
 A disposable save created by the 2.1.1 package was opened by the 3.0 server. Apart from the expected revision increment, its estate state was identical. The sample checkpoint, private note and selected test endpoint were preserved. A separate Prototype 1 to Prototype 2 upgrade test retained a sample memory, the active route, a saved checkpoint and eight audition results.
 
-The new browser suite closes the app page, advances the server clock by a simulated day, then checks the inbox on return. It tests local generation, changing and retaining fields, draft saving and deletion, move-in, editing, copying, resetting, invitations, and the AI draft queue with a simulated writer. The new backend tests cover request timing, a twelve-week relationship run, archived messages, skill credits, reset isolation, draft validation, and private context.
+The Prototype 3 browser suite closes the app page, advances the server clock by a simulated day, then checks the inbox on return. It tests local generation, changing and retaining fields, draft saving and deletion, move-in, editing, copying, resetting, invitations, and the AI draft queue with a simulated writer. The new backend tests cover request timing, a twelve-week relationship run, archived messages, skill credits, reset isolation, draft validation, and private context.
 
 Additional release checks used a disposable database created with the Prototype 2 ZIP, including a custom resident, edited starter, active lesson and checkpoint. Prototype 3 completed and approved the lesson, preserved progress on restart, reset the new resident and loaded the old checkpoint. A live server check used a backdated clock for restart catch-up and then observed the next regular clock update with no browser connected.
+
+## Prototype 4
+
+The 23 new decision tests cover profile and memory sensitivity, actual lesson and revision history, shared writing privacy, eligibility, the estate provider route, model failure, stale responses, Stop, clock catch-up, changing modes, grading, proposal acceptance, project persistence, reset scope and diary privacy. The additional browser test uses an isolated server and simulated model at 1400, 390 and 320 CSS pixels. It exercises the AI setup, context preview, project phases, guidance, fallback, cancellation and editing a proposed exercise.
+
+Run `python tests/decision_soak.py` for a deterministic two-week simulation. A test double selects from real opportunities. With a limit of eight decisions per day and optional pair dialogue on, all 112 decisions completed across the four residents, including 37 shared writing calls. Eleven action types occurred. This measures the scheduler and effects. Live providers can return very different distributions.
+
+An upgrade check created a disposable estate with the released Prototype 3 package. It included a new resident, edited goal, private memory, saved draft, partially completed mentored assignment and checkpoint. Prototype 4 loaded the data, finished and approved the assignment, retained the result across a restart and restored the original checkpoint with AI decisions disabled.
 
 ## Release verification scope
 

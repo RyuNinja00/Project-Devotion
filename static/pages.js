@@ -24,7 +24,8 @@ function profiles() {
           Object.entries(driveLabels)
             .map(([k, n]) => metric(n, r[k]))
             .join("") +
-          studyList(r),
+          studyList(r) +
+          btn("spark", "Decision diary", "mind-resident", r.id, "mt"),
       ) +
       panel(
         "Earned privileges",
@@ -34,8 +35,16 @@ function profiles() {
       ) +
       panel(
         "Standing instructions",
-        r.rules.map((m) => line(m.text, "rule", m.id)).join("") ||
-          empty("Approved lessons appear here."),
+        r.rules
+          .map(
+            (m) =>
+              line(m.text, "rule", m.id) +
+              (m.correction
+                ? tiny("Previous correction · " + m.correction)
+                : "") +
+              (m.note ? notes("On approval · " + m.note) : ""),
+          )
+          .join("") || empty("Approved lessons appear here."),
       );
   if (profileTab === "Skills")
     mid = skills(r) + btn("plus", "Set a lesson", "lesson", who, "gold");
@@ -122,7 +131,7 @@ function academy() {
         .slice(0, 20)
         .map(taskRow)
         .join("") || empty("Approved lessons will be recorded here."),
-    )}${panel("How training works", notes("Each resident has one active assignment. Practice runs from 7 AM through 10 PM. Review the demonstration to raise the skill and record the instruction. A more skilled mentor gives a bonus."))}</div><div>${pick()}${curriculumPanel()}${skills(P())}</div></div>`
+    )}${panel("How training works", notes("Each resident has one active assignment. Practice runs from 7 AM through 10 PM. Review the demonstration to raise the skill and record the instruction. A more skilled mentor gives a bonus when she attends practice."))}</div><div>${pick()}${curriculumPanel()}${skills(P())}</div></div>`
   );
 }
 function lesson(skill = "Protocol") {
@@ -349,7 +358,7 @@ function jobs(count = 35) {
       .slice(0, count)
       .map(
         (j) =>
-          `<div class="line"><div class="spread">${h(j.label)}${badge(j.status)}</div>${j.error ? notes(j.error) + B("Retry", "retry", j.id) : ""}${["Queued", "Working"].includes(j.status) ? B("Cancel", "cancel", j.id, "link") : ""}</div>`,
+          `<div class="line"><div class="spread">${h(j.label)}${badge(j.status)}</div>${j.error ? notes(j.error) + (j.kind === "decision" ? B("Decisions", "mind-tab", "Decisions") : B("Retry", "retry", j.id)) : ""}${["Queued", "Working"].includes(j.status) ? B("Cancel", "cancel", j.id, "link") : ""}</div>`,
       )
       .join("") || empty("The queue is empty."),
   );
@@ -379,6 +388,7 @@ function settings() {
    ],
    s.speed,
  )}
+ ${notes("Resident decisions · " + s.agency.mode + (s.agency.auto ? " · automatic" : " · on demand") + ". Configure separately in House life.")}
  ${check("Let AI write public encounter dialogue when idle", "background", s.background)}
  ${check("Queue an automatic pair portrait for eligible public encounters, at most once per estate day", "photoAuto", s.photoAuto)}
  ${tiny("Background options send data to your configured providers and may incur charges. Automatic capture requires two references.")}

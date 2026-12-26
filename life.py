@@ -269,7 +269,7 @@ def resolve(s, plan, rng):
             for r, partner in ((p, q), (q, p)):
                 if not r["ambition"]:
                     continue
-                skill = choose_skill(r, rng)
+                skill = plan.get("skill") or choose_skill(r, rng)
                 credit(s, r, skill)
                 E.journal(
                     s,
@@ -317,7 +317,9 @@ def resolve(s, plan, rng):
         last=s["time"],
         lastPlan=k,
     )
-    E.event(
+    if plan.get("lines"):
+        first, second = plan["lines"]
+    scene = E.event(
         s,
         title,
         p["name"] + " and " + q["name"] + " " + desc + ".",
@@ -329,6 +331,7 @@ def resolve(s, plan, rng):
     )
     record(s, bond, old, title)
     s["life"]["tally"]["plans"] += 1
+    return scene
 
 
 def waiting(s, i):
@@ -344,23 +347,55 @@ def replying(s, i):
     )
 
 
-def ask(s, rng, steps):
+def may_write(s, i, when):
+    x = s["life"]
+    r = E.person(s, i)
+    if (
+        not r["initiative"]
+        or when - r["lastAsk"] < 12
+        or r["hold"] > when
+        or waiting(s, i)
+        or replying(s, i)
+    ):
+        return False
+    if any(
+        z["who"][0] == i and z["status"] == "Open" and z["until"] > when
+        for z in x["letters"]
+    ):
+        return False
+    return sum(z["at"] // 24 == when // 24 for z in x["letters"]) < len(
+        CADENCE[x["cadence"]]
+    )
+
+
+def ask(s, rng, steps, busy):
     x = s["life"]
     now = s["time"]
     if now % 24 not in CADENCE[x["cadence"]]:
         return
     letters = x["letters"]
-    pending = {item["who"][0] for item in letters if item["status"] == "Open"}
+    if any(z["at"] == now for z in letters):
+        return
     choices = [
-        r
-        for i, r in s["people"].items()
-        if i not in pending
-        and r["initiative"]
-        and now - r["lastAsk"] >= 12
-        and not replying(s, i)
-        and r["hold"] <= now
-        and not waiting(s, i)
+        r for i, r in s["people"].items() if i not in busy and may_write(s, i, now)
     ]
+    # Give the writer the lead after a recent AI turn, but leave the desk
+    # open when the provider is offline or the player skips a whole day.
+    a = s["agency"]
+    if a["mode"] == "AI" and a["auto"]:
+        authored = {
+            z["who"][0]
+            for z in a["records"]
+            if z["method"] == "AI"
+            and z["status"] in ("Planned", "Done")
+            and now - z["at"] < 24
+        }
+        choices = [
+            r
+            for r in choices
+            if r["id"] not in authored or r["id"] not in a["selected"]
+        ]
+
     if not choices:
         return
     r = weighted(
@@ -391,7 +426,14 @@ def ask(s, rng, steps):
         for bond in s["links"].values()
         if i in (bond["a"], bond["b"])
         and now - bond["last"] <= 12
-        and all(E.person(s, j)["sociability"] for j in (bond["a"], bond["b"]))
+        and all(
+            E.person(s, j)["sociability"]
+            and j not in busy
+            and not waiting(s, j)
+            and not replying(s, j)
+            and E.person(s, j)["hold"] <= now
+            for j in (bond["a"], bond["b"])
+        )
     ]
     last = next((z["kind"] for z in letters if z["who"][0] == i), "")
     if (
@@ -450,6 +492,14 @@ def ask(s, rng, steps):
     else:
         intro = ""
     body = f"{s['title']}, " + (intro + " " if intro else "") + note
+    deliver(s, r, who, kind, room, body, skill, brief)
+
+
+def deliver(s, r, who, kind, room, body, skill, brief):
+    now = s["time"]
+    i = r["id"]
+    x = s["life"]
+    letters = x["letters"]
     item = dict(
         id=E.uid(),
         at=now,
@@ -468,7 +518,9 @@ def ask(s, rng, steps):
     r["lastAsk"] = now
     x["tally"]["letters"] += 1
     E.chat(s, i, i, body)["letter"] = item["id"]
-    E.event(s, "A request from " + r["name"], body, [i], kind="Note", private=True)
+    return E.event(
+        s, "A request from " + r["name"], body, [i], kind="Note", private=True
+    )
 
 
 def respond(s, d):
@@ -484,13 +536,16 @@ def respond(s, d):
         x.update(visible=s["time"] + 6, until=max(x["until"], s["time"] + 12))
         return
     E.require(not replying(s, i), "Wait for the reply to finish.")
-    if choice == "Accept" and x["kind"] == "Demonstration":
+    if choice == "Accept" and x["kind"] in ("Demonstration", "Proposal"):
         E.lesson(s, dict(id=i, skill=x["skill"], brief=x["brief"], duration=1))
         text = "I have one hour to prepare. I’ll bring you the result."
     elif choice == "Accept":
         E.require(
-            not any(waiting(s, j) or replying(s, j) for j in x["who"]),
-            "Finish the outstanding lesson or reply before meeting.",
+            not any(
+                waiting(s, j) or replying(s, j) or E.person(s, j)["hold"] > s["time"]
+                for j in x["who"]
+            ),
+            "Finish the outstanding lesson, visit or reply before meeting.",
         )
         s["location"] = x["room"]
         for j in x["who"]:
@@ -562,7 +617,7 @@ def respond(s, d):
     return x["kind"]
 
 
-def hour(s, rng, busy, encounter, steps):
+def hour(s, rng, busy, encounter, steps, carry_out):
     x = s["life"]
     now = s["time"]
     for letter in x["letters"]:
@@ -597,6 +652,9 @@ def hour(s, rng, busy, encounter, steps):
         x["plans"].remove(plan)
         for i in plan["who"]:
             free.remove(i)
+    before = set(free)
+    carry_out(s, free, rng, steps)
+    busy.update(before.difference(free))
     results = []
     if x["social"]:
         candidates = [i for i in free if E.person(s, i)["sociability"]]
@@ -634,5 +692,5 @@ def hour(s, rng, busy, encounter, steps):
                 rng,
                 steps,
             )
-    ask(s, rng, steps)
+    ask(s, rng, steps, busy)
     return results

@@ -1,5 +1,7 @@
 # Project Devotion 3.0 · House life and character workshop
 
+Read [the Prototype 4 guide](PROTOTYPE-4.md) for AI decisions, original lesson proposals, personal projects and model access. This page covers the daily routine and character tools.
+
 ## First evening
 
 1. Open **House life → Advance → +2 h** from a fresh estate. At 8 PM, look for the first request. Choose **Meet her**, **Join them** or **Assign lesson** according to the request. You can also reply with encouragement, defer it for six estate hours, decline it or open a private message.
@@ -51,7 +53,7 @@ Open **Residents → Reset** on the intended profile. Inspect the starting point
 | Mode | Effect |
 | --- | --- |
 | Restore personality only | Restores role, routine, personality, voice, goals, greeting, interests, focus and drives. Clears style feedback. Leaves progress and conversations in place. |
-| Reset progress | Keeps the current design. Restores starting skills and clears personal lessons, privileges, practice credits, memories, notes, private messages, scene settings, journal, style feedback, requests and bonds. Resets trust, mood, training pace and room. |
+| Reset progress | Keeps the current design. Restores starting skills and clears personal lessons, privileges, practice credits, memories, notes, private messages, scene settings, journal, style feedback, requests and bonds. Clears her decision history, project and action ratings. Resets trust, mood, training pace and room. |
 | Restore personality and reset progress | Combines both changes. |
 | Set current personality and skills as starting point | Replaces the reference used by later resets. Keeps current progress. |
 
@@ -61,4 +63,4 @@ Resetting progress releases any active students from that resident’s mentorshi
 
 ## Costs and device behavior
 
-House life and the local drafter need no model or account. Existing opt-in public encounter dialogue and automatic photos can run when the clock advances, including catch-up after a restart. Check these options in **Settings** before using high speeds with a connected provider. An imported estate retains prior automation settings. The local simulation never starts the Handy. Direct control has its own manual check and start procedure.
+House life and the local drafter need no model or account. Check **House life → AI settings** for automatic decisions. Existing opt-in public encounter dialogue and automatic photos can run when the clock advances, including catch-up after a restart. Check these options in **Settings** before using high speeds with a connected provider. An imported estate retains prior automation settings. The local simulation never starts the Handy. Direct control has its own manual check and start procedure.

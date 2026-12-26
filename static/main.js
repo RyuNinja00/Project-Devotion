@@ -232,6 +232,7 @@ async function refresh(force = false) {
           document.activeElement.selectionEnd,
         ]
       : null;
+  const thinking = s?.agency?.job;
   const previous = s ? new Set(openLetters().map((x) => x.id)) : null;
   const waitingForDraft =
     s?.jobs
@@ -251,6 +252,12 @@ async function refresh(force = false) {
           ? person(arrived[0].who[0]).name +
               " left you an invitation in House life."
           : arrived.length + " new invitations in House life.",
+      );
+    else if (thinking && !s.agency.job)
+      toast(
+        s.jobs.find((j) => j.id === thinking)?.status === "Cancelled"
+          ? "Decision cancelled. Check the queue or request a fresh choice."
+          : "The decision has resolved. Check House life → Decisions.",
       );
     else if (
       s.jobs.some(
@@ -448,6 +455,7 @@ function chronicle() {
         "Practice",
         "Plan",
         "Bond",
+        "Decision",
         "Outcome",
         "Studio",
       ],

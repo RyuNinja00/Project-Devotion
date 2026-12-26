@@ -1,8 +1,16 @@
-# Project Devotion 3.0 · Prototype 3
+# Project Devotion 3.0 · Prototype 4
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
 
-## New in Prototype 3
+## New in Prototype 4
+
+Open **House life → Decisions**. Pick a resident and **Inspect context**. In Local mode, choose **Make a choice → Advance to turn**. Look for the result in the diary, including a future aim and a link to the event. **More** and **Less** guide the resident’s future choices.
+
+For AI choices, set **Model Lab → Connections → Estate decisions and background dialogue** to a working model and apply the routes. Then use **House life → Set up AI** to select residents and confirm which data the model can receive. For a first trial, leave the clock manual and turn off automatic decisions. Click **Ask the model**, wait for **AI · Planned**, then advance. No new provider calls are enabled by default.
+
+Residents can choose partners, work on specific skills, seek your attention, propose exercises for you to edit or approve for practice, and pursue their own ideas through **Projects**. Their next choices can draw on prior aims, memories, relationships, approved lessons and your corrections. [Read the Prototype 3 review and Prototype 4 guide](docs/PROTOTYPE-4.md) for a test evening, model setup, costs, privacy and upgrade notes.
+
+## House life and the character workshop from Prototype 3
 
 Start with **House life → Advance → +24 h**. See invitations from residents, their rehearsal credits, private plans and the outcomes of meetings. Try **House life → Manual clock → 24× → Apply routine** to keep the house running with the browser closed. Leave the server running. On fresh estates the clock starts in manual mode.
 
@@ -22,7 +30,7 @@ See the [Prototype 2 review](docs/Devotion-Prototype-2-Audit.md) for the audit, 
 
 ## Model Lab and Marinara
 
-**Model Lab** runs blind comparisons with scripted demos, twelve scenarios, timing, response checks, ratings and JSON export. Choose the conversation model independently of background dialogue. Open **Research & budget** for the comparison and RedPill Lite planner.
+**Model Lab** runs blind comparisons with scripted demos, twelve scenarios, timing, response checks, ratings and JSON export. Choose the conversation model independently of estate decisions and background dialogue. Open **Research & budget** for the comparison and RedPill Lite planner.
 
 **Marinara** lets you preview scene context and exchange it with a chat through the included personal extension. The estate still runs independently. See the [prototype tour and installation guide](docs/PROTOTYPE.md) for the two-way workflow, provider setup and current limits.
 
@@ -74,4 +82,4 @@ All residents start with romance between residents turned off. Opt in separately
 - The app includes adult fictional power-exchange themes. The model receives the limits you enter. Prompt instructions cannot guarantee a model's behavior. Photo Studio is for fictional adults aged 21 or older. Only upload references that you have permission to use. The app sends photo descriptions and selected reference files to the configured image engine. Review the provider and its own controls before enabling automated work.
 - **Handy** uses the Handy Adaptive engine for preview, .funscript export and optional direct control via Handy REST v3. Each live pass requires a manual check and start. Stop requests are best effort. Use the physical controls immediately if movement continues or the stop is unconfirmed. No model, saved scene or background process can start a pass. Read [Handy control](docs/HANDY.md) before connecting.
 - Working state, generated images and AI provider keys live in the local SQLite file. Keep it private. It is not encrypted by the application. Protect backups, provider logs and the machine hosting the server. Only bundled art and client scripts are public to someone who can reach the server. Uploaded and generated media require sign-in.
-- The activity feed retains the latest 300 events. Each conversation keeps 150 messages. Journals keep 40 entries, personal feedback keeps 40 examples, and active standing instructions keep 80. Pin important facts. Gallery removal does not erase media bytes from backups, older checkpoints or the local media table.
+- The decision diary keeps the latest 64 turns plus outstanding plans. The activity feed retains the latest 300 events. Each conversation keeps 150 messages. Journals keep 40 entries, personal feedback keeps 40 examples, and active standing instructions keep 80. Pin important facts. Gallery removal does not erase media bytes from backups, older checkpoints or the local media table.
