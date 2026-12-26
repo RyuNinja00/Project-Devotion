@@ -1,6 +1,12 @@
-# Project Devotion 2.1.1
+# Project Devotion 3.0 · Prototype 1
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
+
+## New in this prototype
+
+**Model Lab** runs blind comparisons with a scripted demo, eight scenarios, timing, response checks, ratings and JSON export. Choose the conversation model independently of background dialogue. Open **Research & budget** for the comparison and RedPill Lite planner.
+
+**Marinara** lets you preview scene context and exchange it with a chat through the included personal extension. The estate still runs independently. See the [prototype tour and installation guide](docs/PROTOTYPE.md) for the two-way workflow, provider setup and current limits.
 
 ## Start on Windows
 
@@ -13,9 +19,9 @@ For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux ru
 
 See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
 
-## Upgrading from 2.0 or 2.1.0
+## Testing alongside 2.x
 
-Run `python backup.py` from the old folder and stop the old server. Extract 2.1.1 to a separate directory. Copy your old data folder to the new directory or keep the same DEVOTION_DATA location. For Compose keep the same project name, .env settings and data volume. Run only one instance. Your residents, conversations, photos, tempo and checkpoints use the same database format. No device session is stored or restored.
+For the first trial, use a new directory and a fresh database. For an upgrade test run `python backup.py` in your old folder and stop the old server. Copy the old data directory to the new folder, or use a separate copy of the database in a new Compose volume. Preserve the original as your rollback point. Check automatic generation settings before starting a copied estate. Use only one process per database. The new audition table and model options are added on startup or on first use. No device session is restored.
 
 ### Studio in 2.1.1
 

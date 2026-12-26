@@ -20,12 +20,13 @@ from urllib.parse import urlsplit
 import engine as V
 import estate as E
 import handy
+import lab
 
 HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "2.1.1"
+VERSION = "3.0.0-prototype.1"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -66,10 +67,12 @@ def init():
         create table if not exists world(id integer primary key,content text);
         create table if not exists media(id text primary key,mime text,content blob);
         create table if not exists saves(id text primary key,title text,at integer,content text);
+        create table if not exists lab(id integer primary key,content text);
         create table if not exists config(id integer primary key,content text);
         """)
         if not c.execute("select count(*) from world").fetchone()[0]:
             save(c, E.fresh())
+        lab.stop(c, restart=True)
         s = V.S.migrate(load(c))
         if not s["clock"]:
             s["clock"] = time.time()
@@ -90,6 +93,7 @@ def action(c, s, d):
     op = str(d.get("action", "")).strip()
     if op in ("stop", "restore") or (op == "chat" and V.is_stop(d.get("message"))):
         HANDY.stop("Estate session ended")
+        lab.stop(c)
     return V.action(c, s, d)
 
 
@@ -273,10 +277,14 @@ class Handler(BaseHTTPRequestHandler):
         token = self.session()
         if SESSIONS.get(token, 0) <= time.time():
             return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/lab":
+            return self.send(200, {"run": lab.api(db, load, V.config, d)})
         if post and url == "/handy":
             return self.send(200, control(token, d))
         if post and url == "/logout":
             HANDY.stop("Signed out")
+            with db() as c:
+                lab.stop(c)
             SESSIONS.pop(token, None)
             return self.send(200, {}, cookie="devotion=; Path=/; Max-Age=0")
         if not post and url.startswith("/media/"):

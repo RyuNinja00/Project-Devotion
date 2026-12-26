@@ -1,7 +1,7 @@
 services:
   devotion:
     build: .
-    image: project-devotion:2.1.1
+    image: project-devotion:3.0.0-prototype.1
     restart: unless-stopped
     ports:
       - "${DEVOTION_BIND:-127.0.0.1}:${DEVOTION_EXTERNAL_PORT:-8797}:8797"

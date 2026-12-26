@@ -23,6 +23,9 @@ const icons = {
   Chronicle: "M3 6q4-3 9 0 5-3 9 0v14q-4-3-9 0-5-3-9 0zM12 6v14",
   Settings:
     "M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2M16 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  Marinara:
+    "M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2",
+  "Model Lab": "M9 3h6M10 3v6l-7 11h18L14 9V3M7 14h10",
   Vault: "M3 3h15l3 3v15H3zM7 3v6h9V3M7 21v-7h10v7",
   Moon: "M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11",
   right: "M5 12h14m-6-6 6 6-6 6",
@@ -134,6 +137,8 @@ const navigation = [
   "Studio",
   "Chronicle",
   "Handy",
+  "Marinara",
+  "Model Lab",
   "Vault",
   "Settings",
 ];
@@ -154,6 +159,8 @@ function brand() {
 }
 function login() {
   leaveHandy(true);
+  clearLab();
+  disconnectBridge();
   if (modal.open) modal.close();
   s = null;
   app.innerHTML = `<main class="landing"><form id="login" class="login">${brand()}<h1>Welcome home</h1>${notes("A private estate for fictional adults. Sign in to continue.")}${input("Estate password", "password", "", "password", 'required autocomplete="current-password"')}${submit("Enter the estate " + I("right"))}${tiny("Local launch · See the password in the server window.")}</form></main>`;
@@ -230,6 +237,7 @@ function go(to, id) {
   if (modal.open) modal.close();
   if (id && person(id)) who = id;
   if (!navigation.includes(to)) to = "Estate";
+  if (to === "Model Lab" && !testing) audition = undefined;
   page = to;
   filter = "All";
   logType = "All";
@@ -268,6 +276,8 @@ function render() {
     Chronicle: chronicle,
     Settings: settings,
     Vault: vault,
+    Marinara: bridgePage,
+    "Model Lab": labPage,
     Handy: handyPage,
   }[page];
   const time = `<div class="time">${I(s.time % 24 >= 18 || s.time % 24 < 7 ? "Moon" : "Clock")} ${D(s.time)} <b>·</b> ${T(s.time)}</div>`;
@@ -276,6 +286,7 @@ function render() {
     $("#stream").scrollTop = $("#stream").scrollHeight;
   }
   mountHandy();
+  if (page === "Model Lab") loadLab();
   document.title = page + " · Project Devotion";
 }
 function timeline(e) {

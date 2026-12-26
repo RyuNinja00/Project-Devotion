@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Project Devotion 3.0 • Model comparison</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #14151a;
+      --card: #1e2027;
+      --line: #393940;
+      --text: #f3eee6;
+      --dim: #b8b9c3;
+      --gold: #ebc687;
+      --mint: #89d6c4;
+      --rose: #f99b9c;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font:
+        15px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1150px;
+      padding: 0 30px;
+      margin: auto;
+    }
+    header {
+      padding: 34px 0 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav,
+    .eyebrow {
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 1.65px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+    h1 {
+      font-size: clamp(38px, 6vw, 65px);
+      margin: 37px 0 16px;
+    }
+    h2 {
+      font-size: clamp(27px, 4vw, 39px);
+      margin: 10px 0 16px;
+    }
+    h3 {
+      font-size: 17px;
+      margin: 4px 0 8px;
+    }
+    p {
+      margin: 6px 0 14px;
+    }
+    small,
+    .small,
+    footer {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--dim);
+    }
+    a {
+      color: var(--gold);
+      text-underline-offset: 4px;
+    }
+    .lead {
+      font: 21px/1.47 Georgia;
+      max-width: 880px;
+    }
+    .gold {
+      color: var(--gold);
+    }
+    .mint {
+      color: var(--mint);
+    }
+    section {
+      padding: 31px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .grid,
+    .two,
+    .controls {
+      display: grid;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .controls {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .card {
+      background: var(--card);
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-width: 0;
+    }
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+    button,
+    input,
+    select {
+      padding: 10px 13px;
+      border: 1px solid #575968;
+      border-radius: 9px;
+      color: inherit;
+      background: var(--card);
+      font: inherit;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button[aria-pressed="true"],
+    button:hover {
+      background: #41372a;
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+    .tabs {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--dim);
+    }
+    input,
+    select {
+      min-width: 0;
+      width: 100%;
+      color: var(--text);
+    }
+    .scroll {
+      overflow: auto;
+      margin: 15px 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-spacing: 0;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+    th,
+    td {
+      padding: 12px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--dim);
+      background: var(--card);
+    }
+    .scroll tr > :first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--card);
+      padding-left: 14px;
+    }
+    tr:last-child td {
+      border: 0;
+    }
+    code {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+      color: var(--mint);
+    }
+    .metric {
+      font-size: 32px;
+      line-height: 1.2;
+      font-weight: 560;
+      letter-spacing: -1px;
+      margin: 7px 0 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .meter {
+      height: 9px;
+      background: #383942;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 10px 0 14px;
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      border-radius: 10px;
+    }
+    .warning {
+      border-left: 3px solid var(--gold);
+      padding: 9px 15px;
+      background: #26232a;
+    }
+    details {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    summary {
+      cursor: pointer;
+      color: var(--gold);
+      font-weight: 550;
+    }
+    li {
+      margin-bottom: 7px;
+    }
+    footer {
+      padding: 20px 0 45px;
+    }
+    ol,
+    ul {
+      padding-left: 20px;
+    }
+    section,
+    .card {
+      break-inside: avoid;
+    }
+    @media (max-width: 800px) {
+      main {
+        padding: 0 15px;
+      }
+      .grid,
+      .two {
+        grid-template-columns: 1fr;
+      }
+      .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .scroll tr > :first-child {
+        max-width: 133px;
+        white-space: normal;
+      }
+      .lead {
+        font-size: 19px;
+      }
+      .card {
+        padding: 15px;
+      }
+      header {
+        padding-top: 24px;
+      }
+      th,
+      td {
+        font-size: 12px;
+        padding: 10px 8px;
+      }
+    }
+    @media print {
+      body {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .tabs,
+      button {
+        display: none;
+      }
+      section {
+        break-inside: auto;
+      }
+      .scroll {
+        overflow: visible;
+      }
+      th,
+      td {
+        font-size: 10px;
+        padding: 6px 4px;
+      }
+      table {
+        white-space: normal;
+      }
+      main {
+        padding: 0;
+      }
+      .card {
+        break-inside: avoid;
+      }
+      summary {
+        color: inherit;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <nav>
+        <span>Blackthorn House &nbsp; / &nbsp; Project Devotion 3.0</span
+        ><span>Research edition &nbsp;·&nbsp; 25 Dec 2026</span>
+      </nav>
+      <h1>Who should write the estate?</h1>
+      <p class="lead">
+        Give Kimi the first audition for the residents’ voices. Use DeepSeek as
+        the everyday comparison. Give Qwen a smaller job with answers the estate
+        can check.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <div class="eyebrow">Dialogue finalist</div>
+          <h3>Kimi K3.1 Pro</h3>
+          <p>
+            Best emotional reading and strongest companion score in this
+            comparison. Test short replies, response time and the exact hosted
+            variant.
+          </p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Everyday comparison</div>
+          <h3>DeepSeek V4.1 Flash 1214</h3>
+          <p>
+            Strong one-to-one baseline. NanoGPT’s modified build offers optional
+            reasoning. Compare how it handles a correction after a long scene.
+          </p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Agent comparison</div>
+          <h3>Qwen4 35B vs DeepSeek</h3>
+          <p>
+            Test extraction on both. Qwen has the lowest estimated quota cost.
+            Promote it only if it preserves privacy, dates and lesson status.
+          </p>
+        </div>
+      </div>
+      <p class="small">
+        Based on published results, the supplied Devotion code and your prior
+        hardware measurements. No authenticated model trials or physical device
+        calls were made. Your live Marinara installation and account limits were
+        not inspected.
+      </p>
+    </header>
+    <section>
+      <div class="eyebrow">01 &nbsp; / &nbsp; Published evidence</div>
+      <h2>Roleplay has several different jobs</h2>
+      <p>
+        Choose a lens to sort the table. All scores in the shaded cells are for
+        the <strong>official model releases</strong>. An adapted model can
+        behave differently. The checks column counts independent pass/fail
+        conditions in the same benchmark.
+      </p>
+      <div id="lenses" class="tabs"></div>
+      <div class="scroll">
+        <table id="scores">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Index</th>
+              <th>Voice</th>
+              <th>Emotion</th>
+              <th>Companion</th>
+              <th>Group¹</th>
+              <th>Recovery²</th>
+              <th>18+ romance</th>
+              <th>Checks</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="small" id="lensnote"></p>
+      <p class="small">
+        ¹ Game Master measures cast management and player agency in a short
+        story. ² Robustness covers short replies, digressions and returning to
+        prior facts. Neither establishes 100-turn memory. Scores are out of 100.
+        The <a href="https://airoleplaybench.com/about">methodology</a> treats
+        gaps of about two points as ties.
+        <a href="https://airoleplaybench.com/checks">Behavior checks</a> are out
+        of 20. Click a model for its source.
+      </p>
+      <div class="two">
+        <div class="card">
+          <h3>Where the cast might benefit</h3>
+          <p>
+            <b>Vivian &amp; Elena.</b> Kimi’s strict voice and emotional scores
+            justify testing whether it notices Elena hiding disappointment
+            without giving both residents the same sympathetic monologue.
+          </p>
+          <p>
+            <b>Jade &amp; Claire.</b> GLM Flash wins the strict voice task here,
+            yet its recovery score is the lowest. A scene interrupted by a
+            one-word reply is the right stress test.
+          </p>
+        </div>
+        <div class="card">
+          <h3>What human voters saw</h3>
+          <p>
+            <a href="https://mana.land/docs/rp-bench"
+              >Mana’s blind story votes</a
+            >
+            put GLM Flash at 1,237 ±58, Kimi at 1,233 ±58, GLM at 1,201 ±46 and
+            DeepSeek 1214 at 1,238 ±99. DeepSeek had just 24 votes and was
+            provisional. These intervals overlap.
+          </p>
+          <p>
+            The benchmark excludes refused responses from the preference score.
+            It cannot tell us who will finish a particular scene. Treat the
+            finalists as an open question.
+          </p>
+        </div>
+      </div>
+      <div class="warning">
+        <b>Glimmer 1.5 is unranked here.</b> Your IQ4_XS run produced about
+        5.9–6.7 tokens/s. A 300-token reply would take roughly 45–51 seconds to
+        decode, excluding prefill and extra reasoning. Your tested setup had an
+        8,128-token context. A 1M model-card limit does not measure what your
+        4070 Ti can serve. Keep local-only work available without routing it to
+        cloud fallback.
+      </div>
+    </section>
+    <section>
+      <div class="eyebrow">02 &nbsp; / &nbsp; Exact routes</div>
+      <h2>Choose the build as carefully as the family</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>RedPill family</th>
+              <th>Original IFEval</th>
+              <th>Modified IFEval</th>
+              <th>Lite calls / week¹</th>
+              <th>Boost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Kimi K3.1 Pro</td>
+              <td>95.9%</td>
+              <td>96.3%</td>
+              <td>330</td>
+              <td>5×</td>
+            </tr>
+            <tr>
+              <td>DeepSeek 1214</td>
+              <td>95.0%</td>
+              <td>93.7%</td>
+              <td>2,400</td>
+              <td>5×</td>
+            </tr>
+            <tr>
+              <td>GLM 5.3</td>
+              <td>82.6%</td>
+              <td>83.7%</td>
+              <td>220</td>
+              <td>2×</td>
+            </tr>
+            <tr>
+              <td>Qwen4 35B</td>
+              <td>80.2%</td>
+              <td>81.5%</td>
+              <td>10,000</td>
+              <td>5×</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        RedPill’s own
+        <a href="https://redpill.ai/uncensored-models"
+          >instruction-following measurements</a
+        >
+        compare the original and its Phala Uncensored variants. IFEval tests
+        instruction constraints. It does not measure chemistry, structured
+        extraction on our schema, or exact Handy tag reliability. StrongREJECT
+        refusal rates are a different task and are excluded. ¹
+        <a href="https://redpill.ai/pricing">Published estimates</a> assume
+        10,000 uncached input and 1,000 output tokens per call. All models draw
+        on the same allowance.
+      </p>
+      <h3>Routes worth testing</h3>
+      <p>
+        These are exact model identifiers. Click for the provider page. Choose
+        up to six routes in Model Lab. The two NanoGPT builds are preselected
+        when configured.
+      </p>
+      <div class="two">
+        <div class="card">
+          <div class="eyebrow">NanoGPT Pro &nbsp; / &nbsp; API</div>
+          <p>
+            <a
+              href="https://nano-gpt.com/models/text/deepseek/deepseek-v4.1-flash-1214-uncensored"
+              ><code>deepseek/deepseek-v4.1-flash-1214-uncensored</code></a
+            ><br />Start here for responsiveness with thinking off by default.
+            Supports tool calls and structured output.
+            <a href="https://nano-gpt.com/use-cases/ai-roleplay"
+              >Listed in Pro</a
+            >.
+          </p>
+          <p>
+            <a
+              href="https://nano-gpt.com/models/text/yetalabs/kimi-k3.1-pro-abliterated"
+              ><code>yetalabs/kimi-k3.1-pro-abliterated</code></a
+            ><br />New candidate for frequent Kimi scenes. The
+            <a href="https://nano-gpt.com/subscription"
+              >plan lists a 2× input multiplier</a
+            >
+            and the model always reasons. Use its exact listed ID with automatic
+            routing. Confirm eligibility with a subscription-only key.
+          </p>
+          <p>
+            The YetaLabs build differs from the RedPill adapter. Do not transfer
+            measured speeds, refusals or style scores from one to the other.
+          </p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">RedPill Lite &nbsp; / &nbsp; API</div>
+          <p>
+            <a href="https://redpill.ai/models/phala/kimi-k3.1-pro-uncensored"
+              ><code>phala/kimi-k3.1-pro-uncensored</code></a
+            ><br />Compare with YetaLabs on the same scripts before spending
+            most of Lite on dialogue.
+          </p>
+          <p>
+            <a
+              href="https://redpill.ai/models/deepseek/deepseek-v4.1-flash-1214"
+              ><code>deepseek/deepseek-v4.1-flash-1214</code></a
+            ><br />Use the original as a stricter extraction and scene-summary
+            comparison. The separately named
+            <a
+              href="https://redpill.ai/models/phala/deepseek-v4.1-flash-1214-uncensored"
+              >Phala variant</a
+            >
+            is optional.
+          </p>
+          <p>
+            <a href="https://redpill.ai/models/qwen/qwen4-35b-a3b"
+              ><code>qwen/qwen4-35b-a3b</code></a
+            ><br />First try for short JSON and schedules. Validate each record
+            in code. If it merges private and public facts, reject the result.
+          </p>
+        </div>
+      </div>
+      <details open>
+        <summary>What to do with GLM and the controls</summary>
+        <p>
+          Use
+          <a href="https://redpill.ai/models/phala/glm-5.3-uncensored"
+            ><code>phala/glm-5.3-uncensored</code></a
+          >
+          as a challenger for a difficult scene. It is text-only, always
+          reasons, and has a smaller Lite allowance than Kimi. The base model’s
+          strong voice score did not carry over to emotional reading. I would
+          withdraw the earlier recommendation to assign it permanent control
+          over character development.
+        </p>
+        <p>
+          Test
+          <a href="https://redpill.ai/models/z-ai/glm-5.3-flash"
+            ><code>z-ai/glm-5.3-flash</code></a
+          >
+          for a bounded ensemble scene with all facts present. It has no listed
+          Lite boost. The original
+          <a href="https://redpill.ai/models/moonshotai/kimi-k3.1-pro"
+            ><code>moonshotai/kimi-k3.1-pro</code></a
+          >
+          can isolate the effect of Phala’s modification. A cross-provider Kimi
+          test changes both the build and the infrastructure.
+        </p>
+      </details>
+    </section>
+    <section>
+      <div class="eyebrow">03 &nbsp; / &nbsp; Weekly planner</div>
+      <h2>How much room does Lite leave?</h2>
+      <p>
+        Enter calls per day. Count each speaker as a separate call. This is a
+        planning scenario. The calculator has no connection to your accounts.
+      </p>
+      <div class="controls">
+        <label
+          >Dialogue model<select id="main">
+            <option value="nk">NanoGPT · Kimi</option>
+            <option value="nd">NanoGPT · DeepSeek</option>
+            <option value="rk">RedPill · Kimi</option>
+            <option value="rd">RedPill · DeepSeek</option>
+            <option value="rg">RedPill · GLM 5.3</option>
+            <option value="rf">RedPill · GLM Flash</option>
+            <option value="local">Local</option>
+          </select></label
+        >
+        <label
+          >Dialogue calls<input
+            id="calls"
+            value="100"
+            type="number"
+            min="0"
+            max="100000"
+        /></label>
+        <label
+          >Input tokens per call<input
+            id="prompt"
+            value="10000"
+            type="number"
+            min="0"
+        /></label>
+        <label
+          >Output incl. reasoning<input
+            id="completion"
+            value="400"
+            type="number"
+            min="0"
+        /></label>
+        <label
+          >Qwen helper calls<input
+            id="helpers"
+            type="number"
+            value="250"
+            min="0"
+        /></label>
+        <label
+          >DeepSeek background calls<input
+            id="background"
+            type="number"
+            value="35"
+            min="0"
+        /></label>
+        <label
+          >Extra Kimi scenes<input id="special" type="number" value="6" min="0"
+        /></label>
+        <label
+          >NanoGPT weekly input (M)<input
+            id="limit"
+            type="number"
+            value="60"
+            min="1"
+        /></label>
+      </div>
+      <div id="usage" class="two" aria-live="polite"></div>
+      <p class="small">
+        These optional auxiliary workloads all use RedPill. Their input and
+        output token pairs are 2,000 and 180 for Qwen, 4,000 and 300 for
+        DeepSeek, and 12,000 and 600 for Kimi. Set them to zero if unused. The
+        app does not automatically create these calls. Your other tools share
+        the allowance.
+      </p>
+      <details>
+        <summary>Assumptions and provider sources</summary>
+        <p>
+          We estimate a share of
+          <a href="https://redpill.ai/pricing">RedPill Lite</a> by dividing each
+          model’s weekly token cost by its effective allowance, then adding
+          those shares. The input and output prices per million used for Kimi
+          are $2 and $10, DeepSeek $0.30 and $1.20, Qwen $0.06 and $0.36, GLM
+          5.3 $1.40 and $4.40, and GLM Flash $0.15 and $0.50. Effective
+          allowance is $10 at 5×, $4 at 2× and $2 at 1×. These are estimated
+          fractions of one pool. Caching, changes in pricing, model
+          availability, reasoning and other usage can change the result.
+        </p>
+        <p>
+          <a href="https://nano-gpt.com/subscription">NanoGPT Pro</a> is an
+          assumption. Count all input, including cached tokens, at 2× for
+          YetaLabs Kimi and 1× for DeepSeek. Change the capacity for your plan.
+          Model access, throughput, daily limits and provider routing still
+          apply. The published example call counts above are rounded separately
+          by the provider.
+        </p>
+      </details>
+    </section>
+    <section>
+      <div class="eyebrow">04 &nbsp; / &nbsp; Trial protocol</div>
+      <h2>Decide using the same scenes</h2>
+      <ol>
+        <li>
+          Start with the scripted audition to learn the controls. Configure one
+          or two providers in Model Lab. For
+          <a href="https://docs.redpill.ai/get-started/subscriptions">RedPill</a
+          >, turn off use of balance beyond the plan. Use a subscription-only
+          key on NanoGPT. Confirm the exact model is covered before a live run.
+        </li>
+        <li>
+          Compare two builds on Quick. Read the responses without labels, then
+          rate them from 1 to 5. A 1 breaks character or changes facts, a 3 is
+          coherent but generic, a 5 sounds distinctive and preserves the
+          player’s choices. Compare total response time separately. Export each
+          run before starting another.
+        </li>
+        <li>
+          Repeat the full set at least three times for finalists. The long test
+          replays 200 scripted messages. It does not simulate 100 independent
+          generations. Investigate any secret disclosure, ignored stop or
+          inaccurate ledger before considering that role. One successful example
+          cannot establish reliability.
+        </li>
+        <li>
+          Test the preferred writer in a separate Marinara chat using your
+          actual prompt preset. The extension shares an approved snapshot.
+          Marinara still uses its own connection. The Lab tests direct API calls
+          with no hidden routing to a second provider.
+        </li>
+      </ol>
+      <p class="warning">
+        Keep saved memories, approved training, image references and device
+        permissions in the estate. No model output from this comparison is
+        applied to them. Provider privacy settings vary.
+        <a
+          href="https://docs.nano-gpt.com/api-reference/miscellaneous/zero-data-retention"
+          >Check retention choices</a
+        >
+        before sending private scenes.
+      </p>
+    </section>
+    <footer>
+      Project Devotion · Research snapshot, 25 December 2026. External links
+      open provider and benchmark documentation.
+    </footer>
+  </main>
+  <script src="comparison.js"></script>
+</html>

@@ -97,6 +97,8 @@ document.addEventListener("submit", async (e) => {
   if (f.dataset.wait) return;
   f.dataset.wait = "1";
   try {
+    if (k?.startsWith("lab-")) return await labForm(k, d, f);
+    if (k?.startsWith("bridge-")) return await bridgeForm(k, d);
     if (k === "login") {
       await send("/login", d);
       return await refresh(true);
@@ -200,6 +202,8 @@ document.addEventListener("click", async (e) => {
   const op = b.dataset.op,
     v = b.dataset.v;
   try {
+    if (op.startsWith("lab-")) return await labAction(op, v);
+    if (op.startsWith("bridge-")) return await bridgeAction(op, v);
     if (op.startsWith("ha-")) return await handyAction(op);
     if (
       page === "Handy" &&
@@ -481,6 +485,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 async function boot() {
+  if (bridgeInvite) page = "Marinara";
   try {
     if (location.hash) {
       const password = location.hash.slice(1);

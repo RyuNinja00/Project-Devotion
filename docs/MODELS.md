@@ -1,5 +1,7 @@
 # Connect your models
 
+See [Model Lab and provider selection](PROTOTYPE.md) for the new RedPill, NanoGPT and local presets. The Settings test below always exercises the custom endpoint. Choose Settings as the conversation route in Model Lab to use it for estate replies.
+
 ## Dialogue
 
 1. Start your preferred OpenAI-compatible local server with a chat model loaded. Glimmer can be used through a compatible host.

@@ -1279,3 +1279,80 @@ dialog p {
     padding: 8px;
   }
 }
+
+/* Cross-provider auditions and chat bridge */
+.lab,
+.lab label,
+.lab form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab .duo {
+  align-items: start;
+}
+.lab .heading {
+  flex-wrap: wrap;
+}
+.lab .labTags {
+  margin: 14px 0 22px;
+}
+.lab .labCover {
+  background:
+    linear-gradient(0deg, rgba(12, 10, 15, 0.97), rgba(17, 13, 18, 0.65)),
+    url(/static/library.png) center 35% / cover;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 15px 0;
+}
+.labCover p {
+  max-width: 36ch;
+}
+.lab .labCover h2 {
+  margin: 9px 0;
+}
+.lab .check {
+  align-items: center;
+  min-width: 0;
+}
+.lab .check input {
+  flex: none;
+}
+.lab .response {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin: 8px 0 16px;
+}
+.lab .pass {
+  color: #87c4ac;
+}
+.lab .fail {
+  color: #f19c98;
+}
+.lab .bar {
+  margin-top: 15px;
+}
+.lab .panel h3 {
+  overflow-wrap: anywhere;
+}
+a.report {
+  color: var(--gold);
+  text-underline-offset: 5px;
+}
+.sceneText {
+  height: 45vh;
+  line-height: 1.6;
+}
+@media (max-width: 760px) {
+  .lab .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab .labCover {
+    padding: 16px;
+  }
+  .lab h2 {
+    font-size: 26px;
+  }
+}

@@ -1,0 +1,75 @@
+#devotion-link-v1 {
+  position: fixed;
+  right: 12px;
+  bottom: 105px;
+  z-index: 2147483610;
+  color-scheme: dark;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  color: #f7f0e5;
+}
+#devotion-link-v1 * {
+  box-sizing: border-box;
+}
+#devotion-link-v1 button,
+#devotion-link-v1 input,
+#devotion-link-v1 textarea {
+  border: 1px solid #645443;
+  background: #231e25;
+  border-radius: 9px;
+  color: #f7f0e5;
+  font: inherit;
+  padding: 9px 12px;
+}
+#devotion-link-v1 button {
+  cursor: pointer;
+  color: #ebc88f;
+}
+#devotion-link-v1 button:hover {
+  background: #43383b;
+}
+#devotion-link-v1 button:disabled {
+  opacity: 0.55;
+}
+#devotion-link-v1 [hidden] {
+  display: none !important;
+}
+#devotion-link-v1 .dp-box {
+  max-height: 75dvh;
+  overflow: auto;
+  width: min(385px, calc(100vw - 24px));
+  background: #19181e;
+  border: 1px solid #4d4143;
+  box-shadow: 0 10px 40px #0008;
+  border-radius: 16px;
+  padding: 17px;
+  display: grid;
+  gap: 12px;
+}
+#devotion-link-v1 header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 22px Georgia;
+  color: #efdfcc;
+}
+#devotion-link-v1 label {
+  display: grid;
+  gap: 6px;
+  color: #c6bdc1;
+}
+#devotion-link-v1 input,
+#devotion-link-v1 textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+#devotion-link-v1 section {
+  display: grid;
+  gap: 10px;
+}
+#devotion-link-v1 small {
+  color: #d7c8c0;
+  overflow-wrap: anywhere;
+}

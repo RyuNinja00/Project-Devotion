@@ -164,16 +164,27 @@ def text(c, messages):
         "/chat/completions",
         c["text_key"],
         dict(
-            model=c["text_model"], messages=messages, max_tokens=420, temperature=0.83
+            model=c["text_model"],
+            messages=messages,
+            max_tokens=1024 if c.get("lab_selected") else 420,
+            temperature=0.83,
         ),
     )
+    return read_reply(out)
+
+
+def read_reply(out):
     try:
         reply = out["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise ValueError("Expected a chat completions response.")
-    return field(
-        re.sub(r"<think>.*?</think>", "", str(reply or ""), flags=re.DOTALL), 8000, True
+    require(isinstance(reply, str), "Expected a text answer.")
+    reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.DOTALL | re.I)
+    require(
+        "<think>" not in reply.lower(),
+        "Incomplete reasoning response. Check output limit.",
     )
+    return field(reply, 8000, True)
 
 
 def probe(c, kind):

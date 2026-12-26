@@ -7,6 +7,7 @@ import random
 import time
 from pathlib import Path
 
+import lab
 import providers as P
 import social as S
 from estate import (
@@ -35,7 +36,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 
 def config(c):
     row = c.execute("select content from config where id=1").fetchone()
-    return {**P.DEFAULTS, **(json.loads(row[0]) if row else {})}
+    return {**P.DEFAULTS, **lab.DEFAULTS, **(json.loads(row[0]) if row else {})}
 
 
 def public(c, s, version):
@@ -51,6 +52,7 @@ def public(c, s, version):
         **s,
         "release": version,
         "config": prefs,
+        "lab": lab.info(cfg),
         "rooms": ROOMS,
         "disciplines": SKILLS,
         "saves": saves,
@@ -299,7 +301,7 @@ def converse(c, s, d):
     m = chat(s, tid, "me", message)
     if shared:
         m["audience"] = speakers
-    cfg = config(c)
+    cfg = lab.routed(config(c))
     if cfg["text_url"] and cfg["text_model"]:
         return queue(
             s,
@@ -311,6 +313,7 @@ def converse(c, s, d):
                 shared=shared,
                 trigger=m["id"],
                 endpoint=cfg["text_url"],
+                model=cfg["text_model"],
             ),
         )
     for i in speakers[:4]:
@@ -328,7 +331,7 @@ def halt(s):
 
 def simmer(c, s, n):
     recent = S.advance(s, n)
-    cfg = config(c)
+    cfg = lab.routed(config(c), True)
     if (
         recent
         and s["background"]
@@ -337,7 +340,12 @@ def simmer(c, s, n):
         and not pending(s)
     ):
         e = recent[-1]
-        queue(s, "dialogue", "Estate · " + e["title"], dict(event=e["id"]))
+        queue(
+            s,
+            "dialogue",
+            "Estate · " + e["title"],
+            dict(event=e["id"], endpoint=cfg["text_url"], model=cfg["text_model"]),
+        )
     if (
         recent
         and s["photoAuto"]
@@ -399,6 +407,15 @@ def action(c, s, d):
         if s["paused"]:
             s["speed"] = 0
         return
+    if act == "routes":
+        trial = lab.read(c)
+        require(
+            not pending(s) and (not trial or trial["status"] != "running"),
+            "Finish active jobs and auditions before changing routes.",
+        )
+        cfg = lab.configure(config(c), d)
+        c.execute("replace into config values(1,?)", (json.dumps(cfg),))
+        return
     if act == "config":
         require(not pending(s), "Wait for active jobs before switching models.")
         cfg = P.config(config(c), d)
@@ -450,11 +467,14 @@ def action(c, s, d):
                 p["model"] == cfg["image_model"] and p["engine"] == cfg["image_mode"],
                 "Model changed. Create a new shot.",
             )
-        if j["kind"] == "reply":
+        if j["kind"] in ("reply", "dialogue"):
+            selected = lab.routed(config(c), j["kind"] == "dialogue")
             require(
-                p.get("endpoint") == config(c)["text_url"],
-                "Chat server changed. Send a new message.",
+                p.get("endpoint") == selected["text_url"]
+                and p.get("model", selected["text_model"]) == selected["text_model"],
+                "Chat server changed. Start a new scene.",
             )
+        if j["kind"] == "reply":
             require(
                 s["chats"][p["thread"]][-1]["id"] == p.get("trigger"),
                 "Conversation moved on. Send a new message.",
@@ -556,6 +576,13 @@ def work(c, s, job):
     cfg = config(c)
     if kind == "photo":
         return cfg, [get_media(c, path) for path in p["refs"]]
+    if kind in ("reply", "dialogue"):
+        cfg = lab.routed(cfg, kind == "dialogue")
+        require(
+            p.get("endpoint", cfg["text_url"]) == cfg["text_url"]
+            and p.get("model", cfg["text_model"]) == cfg["text_model"],
+            "Model changed. Start a new scene.",
+        )
     if kind == "dialogue":
         e = find(s["events"], p["event"])
         facts = [S.context(s, i, True) for i in e["who"]]

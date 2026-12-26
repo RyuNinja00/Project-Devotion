@@ -195,7 +195,7 @@ function messages() {
   const group = thread === "house",
     available = !group || groupIds().length;
   const log = s.chats[tid()] || [],
-    model = s.config.text_url && s.config.text_model;
+    model = s.lab.active;
   return (
     section(
       "Conversations",
@@ -221,7 +221,7 @@ function messages() {
          .map((r) => r.name)
          .join(", ")
      : P().mood + " · " + P().room,
- )}</div>${model ? badge("AI · " + s.config.text_model) : B("Scripted mode · Connect AI", "nav", "Settings", "link")}</div>
+ )}</div>${model ? badge("AI · " + s.lab.active) : B("Scripted mode · Connect AI", "nav", "Settings", "link")}</div>
  <div id="stream">${log.map((x) => bubble(x.author, x.body, group ? "" : x.id)).join("") || empty(available ? "Say something to begin." : "Visit a shared room with residents first.")}${pending().some((j) => j.kind === "reply") ? notes("Composing a reply…") : ""}${s.jobs.find((j) => j.kind === "reply")?.status === "Failed" ? B("Reply failed · View queue", "jobs", "", "link") : ""}</div>
  <form id="send"><textarea maxlength="3500" required name="message" id="message" rows="2" placeholder="Write a message…" data-thread="${h(tid())}">${h(drafts[tid()] || "")}</textarea><button class="gold" ${available ? "" : "disabled"}>Send ${I("right")}</button></form>
  ${model ? tiny("Enter to send · Shift + Enter for a new line · Red stops the session.") : tiny("Offline replies use scripted topics. Try “What happened today?” or “Show me your lesson.”")}</div></div>`
@@ -378,7 +378,7 @@ function settings() {
  ${panel("House preferences", memory("", s.preferences))}
  ${s.view === "Administrator" ? panel("State inspector", `<details><summary>Inspect this save</summary><pre>${h(JSON.stringify(s, null, 2))}</pre></details>`) : ""}
  ${jobs(4)}</div>
- <div><form id="config" class="panel"><h3>Model connections</h3>${notes("Use a trusted server. Keys stay on the host in the estate database. Changing a server address clears its old key.")}
+ <div><form id="config" class="panel"><h3>Model connections</h3>${B("Model Lab · select active routes", "nav", "Model Lab")}${notes("This chat endpoint is used when the main route is Settings. Active route · " + (s.lab.active || "Scripted"))}${notes("Use a trusted server. Keys stay on the host in the estate database. Changing a server address clears its old key.")}
  ${meta("Dialogue · OpenAI-compatible")}
  ${input("Base URL including /v1", "text_url", c.text_url, "url", 'placeholder="http://your-pc:1234/v1"')}
  ${input("Loaded model ID", "text_model", c.text_model, "text", 'placeholder="Glimmer model identifier"')}
