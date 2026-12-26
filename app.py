@@ -8,6 +8,7 @@ import secrets
 import signal
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -473,13 +474,62 @@ class Server(ThreadingHTTPServer):
         return sock, addr
 
 
+def check_storage():
+    """Probe the configured folder with a disposable SQLite transaction.
+
+    Do not create a new estate, run migrations, inspect existing contents, or
+    modify an existing database. A successful check is not an integrity test.
+    """
+    if not DATA.is_dir():
+        raise NotADirectoryError("Data directory does not exist or is not a directory.")
+    database = DATA / "estate.sqlite3"
+    if database.exists() or database.is_symlink():
+        if not database.is_file():
+            raise OSError("estate.sqlite3 is not a regular file.")
+        # Opening without truncation verifies file permissions without writing.
+        with database.open("r+b"):
+            pass
+    with tempfile.TemporaryDirectory(prefix=".devotion-storage-", dir=DATA) as folder:
+        with contextlib.closing(sqlite3.connect(Path(folder) / "probe.sqlite3")) as c:
+            with c:
+                c.execute("create table probe(value integer)")
+                c.execute("insert into probe values(1)")
+            if c.execute("select value from probe").fetchone() != (1,):
+                raise OSError("SQLite write verification failed.")
+
+
+def storage_error(error):
+    return (
+        f"Storage check failed for {DATA}: {error}\n"
+        "Check DEVOTION_DATA, the actual mounted directory, and the running "
+        "user's directory and database permissions. Do not replace an existing "
+        "database. Use python app.py --check-storage to verify access."
+    )
+
+
 def start():
+    if "--check-storage" in sys.argv:
+        try:
+            check_storage()
+        except (OSError, sqlite3.Error) as error:
+            sys.exit(storage_error(error))
+        print(f"SQLite storage writable: {DATA}", flush=True)
+        return
     if (
         LOCAL not in ("localhost", "127.0.0.1")
         and len(os.getenv("DEVOTION_PASSWORD", "")) < 12
     ):
         sys.exit("Set DEVOTION_PASSWORD to at least 12 characters for LAN access.")
-    init()
+    try:
+        init()
+    except (PermissionError, NotADirectoryError, IsADirectoryError, FileExistsError) as error:
+        sys.exit(storage_error(error))
+    except sqlite3.OperationalError as error:
+        # SQLite extended result codes share the low byte with their primary code.
+        code = getattr(error, "sqlite_errorcode", 0) & 0xff
+        if code in (sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_READONLY, sqlite3.SQLITE_PERM):
+            sys.exit(storage_error(error))
+        raise
     server = Server((LOCAL, PORT), Handler)
     for clock in (True, False):
         threading.Thread(target=runner, args=(clock,), daemon=True).start()

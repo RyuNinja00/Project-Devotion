@@ -52,16 +52,10 @@ fi
 Set `DEVOTION_VOLUME=/mnt/user/appdata/devotion-p6-data` in `.env` only if that is the intended location. Recheck the three settings above. Test the running user with a temporary SQLite database using the current Compose configuration. This requires the image built in the installation steps.
 
 ```sh
-docker compose run --rm --no-deps -T devotion python - <<'PY'
-import os, sqlite3, tempfile
-print("Container user and group", os.getuid(), os.getgid())
-with tempfile.TemporaryDirectory(dir="/data") as folder:
-    db = sqlite3.connect(folder + "/probe.sqlite3")
-    db.execute("CREATE TABLE probe (id INTEGER)")
-    db.close()
-print("SQLite write test passed")
-PY
+docker compose run --rm --no-deps -T devotion python app.py --check-storage
 ```
+
+The check verifies the current directory and a disposable SQLite transaction; an existing estate file is opened without truncation or writing to verify access. It does not inspect its contents, verify integrity or prove the intended volume was selected. For a standalone install, run `python3 app.py --check-storage` with the existing `DEVOTION_DATA` path. An absent directory reports an error without creating it.
 
 After the test passes, run `docker compose up -d --force-recreate devotion` and check `docker compose logs --tail=20 devotion`. Open `/health` on the configured Devotion address. If the write test passes but an existing estate still fails, verify the file permissions of the database and its journal files before changing anything.
 

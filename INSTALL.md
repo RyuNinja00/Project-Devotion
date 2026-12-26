@@ -95,11 +95,13 @@ Use Docker with the Compose plugin and support for local builds. The image build
    ```sh
    docker compose config --quiet
    docker compose build devotion
-   docker compose run --rm --no-deps -T devotion python -c 'import tempfile; tempfile.TemporaryDirectory(dir="/data").cleanup(); print("Data folder writable")' &&
+   docker compose run --rm --no-deps -T devotion python app.py --check-storage &&
      docker compose up -d devotion
    docker compose ps
    docker compose logs --tail 40 devotion
    ```
+
+   The preflight writes and commits a disposable SQLite database in the configured data directory, checks access to an existing estate file without changing it, then removes the probe. It does not create a new estate, run migrations, check an existing database for corruption or verify you chose the correct volume.
 
 7. On a local Docker desktop, visit [http://127.0.0.1:8797/](http://127.0.0.1:8797/). On a phone or another computer use the configured private host and port or HTTPS address. Sign in with the password from `.env`. Plain HTTP does not encrypt the connection. In hybrid mode control the device only in Marinara. Standalone live controls require a secure browser context.
 8. Follow [the first launch check](#first-launch-check). To stop without deleting data, run `docker compose stop`. To restart, run `docker compose start`. Keep the same Compose project name and volume when updating. Avoid `down -v` because it removes named volumes.
