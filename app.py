@@ -21,12 +21,13 @@ import engine as V
 import estate as E
 import handy
 import lab
+import scenes
 
 HANDY = handy.Controller()
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
-VERSION = "3.0.0-prototype.1"
+VERSION = "3.0.0-prototype.2"
 LOCK = threading.RLock()
 SESSIONS = {}
 FAILURES = {}
@@ -136,7 +137,11 @@ def update_time(now):
 def run_job():
     with db() as c:
         s = load(c)
-        j = next((j for j in reversed(s["jobs"]) if j["status"] == "Queued"), None)
+        j = min(
+            (j for j in reversed(s["jobs"]) if j["status"] == "Queued"),
+            key=lambda j: j["kind"] != "reply",
+            default=None,
+        )
         if not j:
             return False
         j["status"] = "Working"
@@ -144,7 +149,17 @@ def run_job():
     try:
         with db() as c:
             cfg, args = V.work(c, s, j)
-        res = V.perform(j, cfg, args)
+
+        def active():
+            with db() as connection:
+                return any(
+                    queued["id"] == j["id"] and queued["status"] == "Working"
+                    for queued in load(connection)["jobs"]
+                )
+
+        if not active():
+            return True
+        res = V.perform(j, cfg, args, active)
         with db() as c:
             latest = load(c)
             target = next((k for k in latest["jobs"] if j["id"] == k["id"]), None)
@@ -277,6 +292,17 @@ class Handler(BaseHTTPRequestHandler):
         token = self.session()
         if SESSIONS.get(token, 0) <= time.time():
             return self.send(401, {"error": "Sign in to your estate."})
+        if post and url == "/prompt-preview":
+            if V.is_stop(d.get("message")):
+                return self.send(200, {"stop": True})
+            with db() as c:
+                result = scenes.preview(load(c), d)
+                cfg = lab.routed(V.config(c))
+                result["model"] = cfg["text_model"] if cfg["text_url"] else ""
+                result["cap"] = result["settings"]["tokens"] or (
+                    1024 if cfg.get("lab_selected") else 420
+                )
+            return self.send(200, result)
         if post and url == "/lab":
             return self.send(200, {"run": lab.api(db, load, V.config, d)})
         if post and url == "/handy":

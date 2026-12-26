@@ -97,6 +97,8 @@ document.addEventListener("submit", async (e) => {
   if (f.dataset.wait) return;
   f.dataset.wait = "1";
   try {
+    if (k?.startsWith("house-"))
+      return await houseSubmit(k, d, e.submitter?.value);
     if (k?.startsWith("lab-")) return await labForm(k, d, f);
     if (k?.startsWith("bridge-")) return await bridgeForm(k, d);
     if (k === "login") {
@@ -105,7 +107,7 @@ document.addEventListener("submit", async (e) => {
     }
     if (k === "send") {
       const key = tid();
-      await act("chat", { thread: thread || who, message: d.message }, false);
+      await act("chat", sceneRequest(d.message), false);
       drafts[key] = "";
       f.reset();
       render();
@@ -202,6 +204,7 @@ document.addEventListener("click", async (e) => {
   const op = b.dataset.op,
     v = b.dataset.v;
   try {
+    if (op.startsWith("house-")) return await houseAction(op, v);
     if (op.startsWith("lab-")) return await labAction(op, v);
     if (op.startsWith("bridge-")) return await bridgeAction(op, v);
     if (op.startsWith("ha-")) return await handyAction(op);
@@ -441,6 +444,7 @@ document.addEventListener("click", async (e) => {
         )
       ) {
         drafts = {};
+        scenePicks = {};
         await act(op, { save: v }, false);
         go(op === "restore" ? "Estate" : "Vault");
       }
@@ -474,7 +478,11 @@ document.addEventListener("click", async (e) => {
               limits: r.limits,
               interests: r.interests,
               outfit: r.outfits[r.wear].text,
-              ...r.skills,
+              ...Object.fromEntries(
+                Object.entries(r.skills).filter(
+                  ([k]) => !Object.hasOwn(s.curriculum, k),
+                ),
+              ),
             },
           },
         },

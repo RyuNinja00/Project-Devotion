@@ -1,6 +1,7 @@
 """Deterministic household simulation. All changes are applied to one save at a time."""
 
 import random
+import re
 import uuid
 
 
@@ -348,6 +349,72 @@ def fresh():
     return s
 
 
+def disciplines(s):
+    return {
+        **SKILLS,
+        **{k: v["description"] for k, v in s.get("curriculum", {}).items()},
+    }
+
+
+def course(s, d):
+    courses = s.setdefault("curriculum", {})
+    key = field(d.get("name"), 42, True)
+    if d.get("remove") is True:
+        require(key in courses, "Unknown custom skill.")
+        require(
+            not any(t["skill"] == key for t in s["tasks"])
+            and not any(
+                r["skills"].get(key) or any(rule["skill"] == key for rule in r["rules"])
+                for r in s["people"].values()
+            ),
+            "This skill has progress or assignments. Edit its exercises to preserve history.",
+        )
+        del courses[key]
+        for r in s["people"].values():
+            r["skills"].pop(key, None)
+        return
+    require(
+        re.fullmatch(r"[^\W\d_][\w &’'./+()–-]*", key),
+        "Start with a letter. Use letters, numbers, spaces or simple punctuation.",
+    )
+    if d.get("edit") is True:
+        require(key in courses, "Choose a custom skill first.")
+    else:
+        require(len(courses) < 24, "Your estate has 24 custom skills already.")
+        reserved = {
+            "age",
+            "name",
+            "role",
+            "outfit",
+            "limits",
+            "goal",
+            "traits",
+            "look",
+            "interests",
+            "greeting",
+            "id",
+            "skills",
+            "card",
+            "schedule",
+            "romance",
+            "action",
+            "constructor",
+            "prototype",
+        }
+        require(
+            key.casefold() not in reserved
+            and all(k.casefold() != key.casefold() for k in disciplines(s)),
+            "Choose another skill name.",
+        )
+    courses[key] = dict(
+        description=field(d.get("description"), 300, True),
+        steps=[field(d.get(k), 400, True) for k in ("first", "middle", "advanced")],
+    )
+    for r in s["people"].values():
+        r["skills"].setdefault(key, 0)
+    return key
+
+
 def profile(s, d):
     is_new = not d.get("id")
     if is_new:
@@ -393,8 +460,9 @@ def profile(s, d):
     if is_new:
         if d.get("outfit"):
             r["outfits"][0]["text"] = field(d["outfit"], 400, True)
+        r["skills"].update({k: 0 for k in s.get("curriculum", {})})
         for k, v in d.get("skills", {}).items():
-            r["skills"][enum(k, SKILLS)] = number(v, 0, 100)
+            r["skills"][enum(k, disciplines(s))] = number(v, 0, 100)
         add_resident(s, r)
         event(
             s,
@@ -413,7 +481,7 @@ def journal(s, r, line):
 
 def lesson(s, d):
     r = person(s, d.get("id"))
-    skill = enum(d.get("skill"), SKILLS)
+    skill = enum(d.get("skill"), disciplines(s))
     require(
         not any(
             t["resident"] == r["id"] and t["state"] != "Approved" for t in s["tasks"]
@@ -474,12 +542,25 @@ def review(s, d):
         body = f"{r['name']} · {k} {before} → {r['skills'][k]}"
         event(s, "Lesson approved", body, [r["id"]], kind="Lesson")
         journal(s, r, "I passed my lesson. " + t["brief"] + " " + t["feedback"])
+        privilege = field(d.get("privilege", ""), 200)
+        if privilege:
+            grants = r.setdefault("privileges", [])
+            require(
+                len(grants) < 12,
+                "Retire a privilege first or approve without a new one.",
+            )
+            require(
+                all(g["text"].casefold() != privilege.casefold() for g in grants),
+                "This privilege is already active.",
+            )
+            grants.insert(0, dict(id=uid(), skill=k, text=privilege, at=s["time"]))
         r["rules"].insert(
             0, dict(id=uid(), text=t["brief"], note=t["feedback"], skill=k)
         )
         del r["rules"][80:]
     else:
-        t.update(state="Assigned", done=0)
+        t.update(state="Assigned", done=0, presented=False)
+        t.pop("demo", None)
         r["mood"] = "Determined"
         journal(s, r, "What I’ll try next time: " + (t["feedback"] or t["brief"]))
     chat(

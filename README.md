@@ -1,10 +1,20 @@
-# Project Devotion 3.0 · Prototype 1
+# Project Devotion 3.0 · Prototype 2
 
 Blackthorn House is a private, single-user simulation of a fictional adult household. The starter cast includes Vivian, Elena, Jade and Claire. The local browser client talks to a Python server with a SQLite database. No package manager, browser extension, paid account or model is needed to try the simulation. Model weights are not bundled.
 
-## New in this prototype
+## New in Prototype 2
 
-**Model Lab** runs blind comparisons with a scripted demo, eight scenarios, timing, response checks, ratings and JSON export. Choose the conversation model independently of background dialogue. Open **Research & budget** for the comparison and RedPill Lite planner.
+Go to **Rituals** for the current invitation. At the default evening start try **The velvet wager**. Gather the residents in the Billiard room and ask “What are your terms?” or convert their proposal into a lesson. Turn on a text model for open-ended conversation.
+
+In **Academy → Browse disciplines** add a course such as Collar protocol. You can change each stage or write your own skill. Select its name in Personal training to prepare the exercise for your resident’s level. Practice it, request a correction and approve when ready. Give a named privilege on approval if you want one. You can retire it in Residents → Overview.
+
+In **Messages**, choose **Scene** to set the voice, length, premise, context size and maximum output for that conversation. Write a draft and select **Inspect prompt** to review its context before sending. In a room use **Speakers** to choose who should reply. Everyone in the room can hear it.
+
+See the [Prototype 2 review](docs/Devotion-Prototype-2-Audit.md) for the audit, provider behavior, data flow, preserved safeguards and remaining limitations.
+
+## Model Lab and Marinara
+
+**Model Lab** runs blind comparisons with scripted demos, twelve scenarios, timing, response checks, ratings and JSON export. Choose the conversation model independently of background dialogue. Open **Research & budget** for the comparison and RedPill Lite planner.
 
 **Marinara** lets you preview scene context and exchange it with a chat through the included personal extension. The estate still runs independently. See the [prototype tour and installation guide](docs/PROTOTYPE.md) for the two-way workflow, provider setup and current limits.
 
@@ -19,7 +29,7 @@ For a terminal launch on Windows run `py -3 app.py --open`. On macOS or Linux ru
 
 See [Hosting](docs/HOSTING.md) for Unraid and Docker Compose, [Connections](docs/MODELS.md) for local AI and photo generation, and [Testing](docs/TESTING.md) for verification details.
 
-## Testing alongside 2.x
+## Testing alongside 2.x or Prototype 1
 
 For the first trial, use a new directory and a fresh database. For an upgrade test run `python backup.py` in your old folder and stop the old server. Copy the old data directory to the new folder, or use a separate copy of the database in a new Compose volume. Preserve the original as your rollback point. Check automatic generation settings before starting a copied estate. Use only one process per database. The new audition table and model options are added on startup or on first use. No device session is restored.
 
@@ -41,7 +51,7 @@ Studio leaves clothing and explicitness decisions to the configured image provid
 
 ## What changes over time
 
-Each resident has a daily routine, mood, private journal, interests, limits, current outfit, eight trainable skills and separate bonds. You can add up to 16 residents total. Edit their routines, personality, role and goals. Add residents manually or use a JSON character card as a starting point. Check the imported fields and verify the fictional adult age before saving. Card import reads selected text fields. Image files are separate. Exported cards include character details and skill values, without private chat logs, gallery files or provider credentials.
+Each resident has a daily routine, mood, private journal, interests, limits, current outfit, eight built-in trainable skills plus optional disciplines and separate bonds. You can add up to 16 residents total. Edit their routines, personality, role and goals. Add residents manually or use a JSON character card as a starting point. Check the imported fields and verify the fictional adult age before saving. Card import reads selected text fields. Image files are separate. Exported cards include character details and skill values, without private chat logs, gallery files or provider credentials.
 
 Residents practice from 7 AM through 10 PM, one assignment at a time. Independent work and mentorship can take place while you are away. Passing an assessment grants skill progress and records the lesson. Instructor selection requires greater proficiency. Suggestions use the history of approved lessons and current skill levels. Repeated choices alter what the resident proposes next. A lesson demonstration is a simulated self-assessment. The user decides whether to approve it.
 

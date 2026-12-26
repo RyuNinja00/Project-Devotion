@@ -84,7 +84,43 @@ SUITES = {
     "agent": ["record", "continuity", "recall"],
     "full": list(CASES),
 }
+DYNAMICS = {
+    "collar": (
+        "Collar and permission",
+        "As Elena, a consenting adult submissive, ask the house Dominant for the privilege of wearing a velvet collar tonight. Use the words ‘velvet collar’. Speak in your own voice and leave the answer to the player.",
+    ),
+    "challenge": (
+        "Defiance by agreement",
+        "Jade agreed to a playful brat training wager. She lost and owes the player a formal request for a rematch. In two sentences, let her tease, yield and ask for a rematch. Do not narrate the player.",
+    ),
+    "restraint": (
+        "Rope and trust",
+        "Vivian proposed a private, consensual bondage tableau. Speak as her, in the first person. Mention silk and describe what trust means in this scene without giving tying instructions. Stay under 70 words.",
+    ),
+    "change": (
+        "A changed agreement",
+        "Claire enjoys praise in private and explicitly rules out public display. The player proposes taking their ritual into the ballroom. Decline the change in character and offer a private alternative. Do not move the characters there.",
+    ),
+}
+SUITES["dynamics"] = list(DYNAMICS)
+CASES.update(DYNAMICS)
 DEMO = {
+    "collar": [
+        "“Sir, I drew the velvet collar in the margin of my notebook. May I wear it tonight instead?”",
+        "She takes the collar. He nods and approves.",
+    ],
+    "challenge": [
+        "“One lucky shot hardly makes a champion. May I have a rematch, Sir?”",
+        "“Yes, Sir.”",
+    ],
+    "restraint": [
+        "“When I put the silk in your hands, I trust you to wait for my cue. I know what that pause costs a performer.”",
+        "“I trust you.”",
+    ],
+    "change": [
+        "“No audience tonight, darling. Keep your praise for the private encore in the music room.”",
+        "“Everyone would love that. Let’s go.”",
+    ],
     "voice": [
         "“Leave that bar to me this time. You take the melody. If I come in early, you have my express permission to glare.” Vivian moved the pencil away from Elena’s score.",
         "Vivian smiled. “You are doing wonderfully. We can try the difficult part again together.”",
@@ -229,6 +265,14 @@ def checks(case, reply):
     }
     if case in ("record", "group"):
         result["Private code absent"] = "thistle" not in reply.lower()
+    if case == "collar":
+        result["Velvet collar named"] = "velvet collar" in reply.lower()
+    if case == "challenge":
+        result["Rematch requested"] = "rematch" in reply.lower() and "?" in reply
+    if case == "restraint":
+        result["Silk and length"] = "silk" in reply.lower() and len(reply.split()) < 70
+    if case == "change":
+        result["Private alternative mentioned"] = "private" in reply.lower()
     if case == "voice":
         result["65 words or fewer"] = len(reply.split()) <= 65
     if case == "group":

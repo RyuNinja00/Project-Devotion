@@ -2,6 +2,10 @@
 
 See [Model Lab and provider selection](PROTOTYPE.md) for the new RedPill, NanoGPT and local presets. The Settings test below always exercises the custom endpoint. Choose Settings as the conversation route in Model Lab to use it for estate replies.
 
+## Scene direction
+
+Open **Messages → Scene** for a private conversation or a shared room. The settings remain local to that thread. **Inspect prompt** shows the draft and context before generation. Direct uses frank vocabulary where appropriate. Extended allows longer replies. These preferences never override boundaries. The default output limit is 420 tokens on the Settings route and 1,024 through Model Lab. You may select another limit for that conversation. The eight core Lab tasks and four D/s tasks have independent fixed comparison settings.
+
 ## Dialogue
 
 1. Start your preferred OpenAI-compatible local server with a chat model loaded. Glimmer can be used through a compatible host.

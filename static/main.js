@@ -17,6 +17,8 @@ const icons = {
     "M15 21v-2a6 6 0 0 0-12 0v2M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M17 4q6 4 0 7M17 14q5 1 5 7",
   Messages:
     "M21 11C21 16 17 19 12 19H9L3 21L4 16C1 11 3 3 12 3C17 3 21 6 21 11Z M8 11h.1M12 11h.1M16 11h.1",
+  Rituals:
+    "M3 19h18M12 19v-6M6 3h12l-1 6a5 5 0 0 1-10 0ZM6 5H2q0 6 6 6M18 5h4q0 6-6 6",
   Academy: "M2 6l10-4 10 4-10 5zM6 9v7q6 5 12 0V9M22 6v9",
   Bonds: "M12 21 3 12C-2 4 8 0 12 7C16 0 26 4 21 12Z",
   Studio: "M2 8h5l2-3h6l2 3h5v13H2zM16 14a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
@@ -132,6 +134,7 @@ const navigation = [
   "Rooms",
   "Residents",
   "Messages",
+  "Rituals",
   "Academy",
   "Bonds",
   "Studio",
@@ -160,6 +163,8 @@ function brand() {
 function login() {
   leaveHandy(true);
   clearLab();
+  scenePicks = {};
+  drafts = {};
   disconnectBridge();
   if (modal.open) modal.close();
   s = null;
@@ -259,7 +264,7 @@ function render() {
           ? meta("Household")
           : j === 4
             ? meta("Development")
-            : j === 9
+            : j === 10
               ? meta("System")
               : "") +
         btn(key, key, "nav", key, "nav " + (page === key ? "active" : "")),
@@ -269,6 +274,7 @@ function render() {
     Estate: home,
     Rooms: rooms,
     Residents: profiles,
+    Rituals: rituals,
     Academy: academy,
     Messages: messages,
     Bonds: bonds,
@@ -305,6 +311,7 @@ function home() {
   const todo = s.tasks.filter((t) => t.state === "Ready");
   return `<div class="hero"><div>${meta("Your private estate")}<h1>${h(s.name)}</h1><p>${people().length} residents <span>·</span> ${s.speed ? s.speed + "× estate time" : "Manual clock"}</p><div class="row">${btn("Rooms", "Explore rooms", "nav", "Rooms", "gold")}${btn("Clock", "Advance time", "advance", "", "glass")}</div></div></div>
  ${todo.length ? B(I("Academy") + todo.length + " lesson" + (todo.length > 1 ? "s" : "") + " ready for review " + I("right"), "review", todo[0].id, "notice") : ""}
+ ${ritualBanner()}
  ${section("In residence", B("View residents " + I("right", 16), "nav", "Residents", "link"))}
  <div class="cast">${people().map(card).join("")}</div>
  <div class="columns homeBottom"><div>${section("Around the estate", B("Chronicle " + I("right", 16), "nav", "Chronicle", "link"))}<div class="panel slim">${s.events.slice(0, 4).map(timeline).join("") || empty("Nothing here yet. Advance the clock.")}</div></div>
@@ -321,7 +328,7 @@ function desk() {
           avatar(person(t.resident), 32) +
             h(person(t.resident).name) +
             " · " +
-            t.skill +
+            h(t.skill) +
             badge(t.state),
           "review",
           t.id,
@@ -397,7 +404,7 @@ function chronicle() {
   return (
     section("House chronicle", btn("Clock", "Advance time", "advance")) +
     tabs(
-      ["All", "Encounter", "Note", "Lesson", "Outcome", "Studio"],
+      ["All", "Ritual", "Encounter", "Note", "Lesson", "Outcome", "Studio"],
       logType,
       "logType",
     ) +

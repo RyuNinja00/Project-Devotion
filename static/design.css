@@ -1356,3 +1356,162 @@ a.report {
     font-size: 26px;
   }
 }
+
+.ritualBanner {
+  display: flex;
+  width: 100%;
+  margin: 15px 0 0;
+  padding: 15px 18px;
+  white-space: normal;
+  justify-content: flex-start;
+  background: linear-gradient(112deg, #38282b, #211e26);
+  color: #efd0aa;
+  border-color: #594238;
+  text-align: left;
+}
+.ritualBanner span + span {
+  margin-left: auto;
+  font-size: 12px;
+  color: #d6c4b6;
+}
+.ritualBanner svg {
+  flex: none;
+}
+.riteHead {
+  padding: 26px;
+  background:
+    linear-gradient(100deg, #19151bef, #211520a6),
+    url(/static/estate.png) center/cover;
+  border-radius: 12px;
+}
+.riteHead h2 {
+  font-size: clamp(26px, 3vw, 42px);
+  margin: 13px 0 10px;
+}
+.riteHead p {
+  margin: 0;
+  color: #f0e2d5;
+  max-width: 44ch;
+  line-height: 1.6;
+}
+.riteTime {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 12px;
+}
+.riteTime.now {
+  background: #372b29;
+  border-radius: 8px;
+  color: var(--gold);
+}
+.riteTime span {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #c0b2ac;
+}
+.manor .columns {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.manor .panel,
+.manor select,
+.manor form,
+.manor label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.manor .full.flat {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.manor .full.flat .badge {
+  margin-left: auto;
+}
+.riteTeach,
+.inspect {
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.riteTeach label {
+  margin: 12px 0;
+}
+.inspect summary,
+.riteTeach summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.inspect pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #dfd6d4;
+  background: #17151b;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sceneBar {
+  gap: 16px;
+  margin: 0 0 8px;
+  row-gap: 0;
+}
+.sceneBar button {
+  font-size: 12px;
+  min-height: 31px;
+}
+.chatbox {
+  min-height: 460px;
+}
+.chatbox > .spread {
+  flex-wrap: wrap;
+}
+.chatbox > .spread > .badge {
+  max-width: min(340px, 100%);
+  white-space: normal;
+  word-break: break-word;
+}
+.roster {
+  min-width: 0;
+}
+#house-course label,
+#house-style label,
+#lesson label,
+#person label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1080px) {
+  .manor .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 660px) {
+  .manor .duo,
+  #house-style .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .riteHead {
+    padding: 18px;
+  }
+  .ritualBanner span + span {
+    display: none;
+  }
+  .ritualBanner svg:last-child {
+    margin-left: auto;
+  }
+  .sceneBar {
+    column-gap: 12px;
+  }
+  .chatbox {
+    min-height: 435px;
+  }
+  .manor .full.flat .badge {
+    margin-left: 0;
+  }
+}

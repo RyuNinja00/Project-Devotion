@@ -74,13 +74,14 @@ function labPage() {
     const suites = [
       ["quick", "Quick · 4 scenes"],
       ["agent", "Continuity · 3 checks"],
-      ["full", "Full · 8 scenes"],
+      ["dynamics", "D/s dynamics · 4 scenes"],
+      ["full", "Core · 8 scenes"],
     ];
     const ready = choices.filter(([, m]) => m.ready);
     const initial = info.models["nano-deep"].ready
       ? ["nano-kimi", "nano-deep"]
       : ["red-kimi", "red-deep"];
-    content = `<div class="duo"><div>${panel("First visit", `<div class="labCover">${meta("Practice · offline")}<h2>The second cue</h2><p>Elena has learned a different signal. Does she remember when you give her the old one?</p>${B("Try a blind demo", "lab-demo", "", "gold")}</div>${notes("Compare two scripted examples across all eight scenes. The examples illustrate scoring and do not represent any AI model.")}`)}
+    content = `<div class="duo"><div>${panel("First visit", `<div class="labCover">${meta("Practice · offline")}<h2>The second cue</h2><p>Elena has learned a different signal. Does she remember when you give her the old one?</p><div class="row wraprow">${B("Try a blind demo", "lab-demo", "", "gold")}${B("D/s demo", "lab-demo", "dynamics")}</div></div>${notes("Compare scripted examples across eight core scenes or four D/s scenes. The examples illustrate scoring and do not represent any AI model.")}`)}
  <div class="mt">${panel("Reading the results", notes("Rate each response from 1 to 5 for voice, initiative and continuity. Reveal identities when you finish. Mechanical checks count format and specific details. You judge the writing.") + tiny("Trials use fixed fictional prompts only. No saved chats, artwork, device commands or estate changes."))}</div></div>
  <form class="panel" id="lab-start"><h3>Live audition</h3>${select("Scenario set", "suite", suites, "quick")}${ready.length ? ready.map(([id, m]) => check(h(m.label), id, initial.includes(id) || ready.length === 1)).join("") : notes("Add a RedPill or NanoGPT key, or connect a local server such as Glimmer.")}
  ${B("Manage connections", "lab-tab", "Connections")}${ready.length ? tiny("Select up to six models. One request per model per scenario, up to 1,024 output tokens each. Some reasoning models can exhaust that limit before answering.") + submit("Review request count") : ""}</form></div>`;
@@ -184,7 +185,7 @@ async function labAction(op, v) {
     render();
     return;
   }
-  if (op === "lab-demo") return runTrials({ demo: true, suite: "full" });
+  if (op === "lab-demo") return runTrials({ demo: true, suite: v || "full" });
   if (op === "lab-continue") return runTrials();
   if (op === "lab-export") {
     if (

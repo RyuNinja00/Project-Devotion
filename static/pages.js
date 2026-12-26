@@ -17,6 +17,12 @@ function profiles() {
           ),
       ) +
       panel(
+        "Earned privileges",
+        r.privileges
+          .map((g) => line(g.skill + " · " + g.text, "house-revoke", g.id))
+          .join("") || empty("Grant a privilege when you approve a lesson."),
+      ) +
+      panel(
         "Standing instructions",
         r.rules.map((m) => line(m.text, "rule", m.id)).join("") ||
           empty("Approved lessons appear here."),
@@ -85,7 +91,7 @@ function edit(r = {}) {
      ? `<details><summary>Starting skills · 0–100</summary><div class="duo">${Object.keys(
          s.disciplines,
        )
-         .map((k) => input(k, k, 0, "number", "required min=0 max=100"))
+         .map((k) => input(h(k), h(k), 0, "number", "required min=0 max=100"))
          .join("")}</div></details>`
      : ""
  }
@@ -106,7 +112,7 @@ function skills(r) {
 function taskRow(t) {
   const r = person(t.resident);
   return B(
-    `<span class="row">${avatar(r, 36)}<span>${h(r.name)} · ${t.skill}${progress((t.done / t.duration) * 100)}</span></span>${badge(t.state)}`,
+    `<span class="row">${avatar(r, 36)}<span>${h(r.name)} · ${h(t.skill)}${progress((t.done / t.duration) * 100)}</span></span>${badge(t.state)}`,
     "review",
     t.id,
     "task",
@@ -127,7 +133,7 @@ function academy() {
         .slice(0, 20)
         .map(taskRow)
         .join("") || empty("Approved lessons will be recorded here."),
-    )}${panel("How training works", notes("Each resident has one active assignment. Practice runs from 7 AM through 10 PM. Review the demonstration to raise the skill and record the instruction. A more skilled mentor gives a bonus."))}</div><div>${pick()}${skills(P())}</div></div>`
+    )}${panel("How training works", notes("Each resident has one active assignment. Practice runs from 7 AM through 10 PM. Review the demonstration to raise the skill and record the instruction. A more skilled mentor gives a bonus."))}</div><div>${pick()}${curriculumPanel()}${skills(P())}</div></div>`
   );
 }
 function lesson(skill = "Protocol") {
@@ -151,6 +157,9 @@ function changeGuide() {
     .map((o) => [o.id, o.name + " · " + o.skills[k]]);
   $("#guide").innerHTML =
     notes(s.disciplines[k] + " Current level " + r.skills[k] + ".") +
+    (s.curriculum[k]
+      ? B("Use exercise for this level", "house-exercise", "", "link")
+      : "") +
     select(
       "Mentor",
       "mentor",
@@ -163,7 +172,7 @@ function review(id) {
   if (!t) return;
   who = t.resident;
   openBox(
-    h(P().name) + " · " + t.skill,
+    h(P().name) + " · " + h(t.skill),
     badge(t.state) +
       `<p>${h(t.brief)}</p>` +
       tiny(
@@ -177,16 +186,16 @@ function review(id) {
       (t.demo ? bubble(who, t.demo) : "") +
       (t.feedback ? notes(t.feedback) : "") +
       (t.state === "Ready"
-        ? `<form id="review"><input type="hidden" name="task" value="${t.id}">${area("Feedback to keep with the lesson", "feedback")}<div class="row wraprow"><button type="submit" value="approve" class="gold">Approve lesson</button><button type="submit" value="revise">Practice again</button></div></form>`
+        ? `<form id="review"><input type="hidden" name="task" value="${t.id}">${area("Feedback to keep with the lesson", "feedback")}${input("Privilege on approval · optional", "privilege", "", "text", 'maxlength="200" placeholder="Choose the collar for our next private ritual."')}${tiny("Only approval grants this. Retire it in Residents → Overview.")}<div class="row wraprow"><button type="submit" value="approve" class="gold">Approve lesson</button><button type="submit" value="revise">Practice again</button></div></form>`
         : t.state !== "Approved"
           ? btn("Clock", "Advance time", "advance")
           : "") +
       `<div class="row wraprow mt">${btn("Messages", "Discuss", "chat", who)}${t.state !== "Approved" ? B("Withdraw", "withdraw", t.id, "flat") : ""}</div>`,
   );
 }
-function bubble(i, body, id = "") {
+function bubble(i, body, id = "", cut = false) {
   const r = person(i);
-  return `<div class="bubble ${r ? "" : "mine"}">${r ? avatar(r, 36) : ""}<div><small>${r ? h(r.name) : "You"}</small><p>${h(body)}</p>${id ? B("Remember", "pin", id, "link") + (r ? B(P().feedback.some((x) => x.id === id) ? "Edit feedback" : "Feedback", "feedback", id, "link") : "") : ""}</div></div>`;
+  return `<div class="bubble ${r ? "" : "mine"}">${r ? avatar(r, 36) : ""}<div><small>${r ? h(r.name) : "You"}</small><p>${h(body)}</p>${cut ? badge("Provider reached the reply limit") : ""}${id ? B("Remember", "pin", id, "link") + (r ? B(P().feedback.some((x) => x.id === id) ? "Edit feedback" : "Feedback", "feedback", id, "link") : "") : ""}</div></div>`;
 }
 function tid() {
   return thread === "house" ? "room/" + s.location : who;
@@ -216,13 +225,14 @@ function messages() {
       .join("")}</section>
  <div class="chatbox panel"><div class="spread"><div><h3>${h(group ? s.location : P().name)}</h3>${tiny(
    group
-     ? groupIds()
-         .slice(0, 4)
+     ? chosenSpeakers()
+         .map(person)
          .map((r) => r.name)
          .join(", ")
      : P().mood + " · " + P().room,
  )}</div>${model ? badge("AI · " + s.lab.active) : B("Scripted mode · Connect AI", "nav", "Settings", "link")}</div>
- <div id="stream">${log.map((x) => bubble(x.author, x.body, group ? "" : x.id)).join("") || empty(available ? "Say something to begin." : "Visit a shared room with residents first.")}${pending().some((j) => j.kind === "reply") ? notes("Composing a reply…") : ""}${s.jobs.find((j) => j.kind === "reply")?.status === "Failed" ? B("Reply failed · View queue", "jobs", "", "link") : ""}</div>
+ ${sceneTools(group, available)}
+ <div id="stream">${log.map((x) => bubble(x.author, x.body, group ? "" : x.id, x.cut)).join("") || empty(available ? "Say something to begin." : "Visit a shared room with residents first.")}${replyStatus()}</div>
  <form id="send"><textarea maxlength="3500" required name="message" id="message" rows="2" placeholder="Write a message…" data-thread="${h(tid())}">${h(drafts[tid()] || "")}</textarea><button class="gold" ${available ? "" : "disabled"}>Send ${I("right")}</button></form>
  ${model ? tiny("Enter to send · Shift + Enter for a new line · Red stops the session.") : tiny("Offline replies use scripted topics. Try “What happened today?” or “Show me your lesson.”")}</div></div>`
   );
@@ -304,10 +314,10 @@ function tile(p) {
   );
 }
 function photo(id) {
-  const p = getCard(id),
-    r = P(),
-    solo = !(p.meta.ids?.length > 1);
+  const p = getCard(id);
   if (!p) return;
+  const r = P(),
+    solo = !(p.meta.ids?.length > 1);
   anchor = id;
   openBox(
     h(p.label),
@@ -370,7 +380,7 @@ function settings() {
    ],
    s.speed,
  )}
- ${check("Let AI write encounter dialogue when idle", "background", s.background)}
+ ${check("Let AI write public encounter dialogue when idle", "background", s.background)}
  ${check("Queue an automatic pair portrait for eligible public encounters, at most once per estate day", "photoAuto", s.photoAuto)}
  ${tiny("Background options send data to your configured providers and may incur charges. Automatic capture requires two references.")}
  ${submit("Save house rules")}</form>`,

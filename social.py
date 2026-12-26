@@ -1,5 +1,7 @@
 import re
 
+import curriculum
+import manor
 from estate import (
     ROOMS,
     SKILLS,
@@ -62,7 +64,7 @@ def insight(s, r):
     history = [
         t for t in s["tasks"] if t["state"] == "Approved" and t["resident"] == r["id"]
     ]
-    votes = {k: 0 for k in SKILLS}
+    votes = {k: 0 for k in r["skills"]}
     for n, t in enumerate(history[:20]):
         votes[t["skill"]] += max(1, 6 - n // 3)
     favorite = (
@@ -80,7 +82,8 @@ def insight(s, r):
     }
     k = (
         adjacent[favorite]
-        if (r["skills"][favorite] >= 90 or len(history) % 3 == 2)
+        if favorite in adjacent
+        and (r["skills"][favorite] >= 90 or len(history) % 3 == 2)
         else favorite
     )
     v = r["skills"][k]
@@ -96,10 +99,11 @@ def insight(s, r):
     )
     if k != favorite:
         reason += " I’d like to try a related skill."
-    brief = CHALLENGES[k][index]
+    steps = CHALLENGES[k] if k in CHALLENGES else s["curriculum"][k]["steps"]
+    brief = steps[index]
     if any(t["brief"] == brief for t in history[:3]):
         brief = (
-            CHALLENGES[k][min(2, index + 1)]
+            steps[min(2, index + 1)]
             if index < 2
             else "Teach another resident what worked and develop a variation. " + brief
         )
@@ -332,10 +336,18 @@ def decide(s, d):
 def migrate(s):
     s.update(version=2)
     for k, v in dict(
-        plans=[], background=False, photoAuto=False, photoDay=-1, clock=0
+        plans=[],
+        curriculum={},
+        rituals=[],
+        scenes={},
+        background=False,
+        photoAuto=False,
+        photoDay=-1,
+        clock=0,
     ).items():
         s.setdefault(k, v)
     for r in s["people"].values():
+        r.setdefault("privileges", [])
         r.setdefault("pace", 50)
         r.setdefault("feedback", [])
     return s
@@ -444,6 +456,14 @@ def advance(s, n):
                     if t["feedback"]
                     else "My focus was " + t["skill"].lower() + "."
                 )
+                if t["skill"] in curriculum.TRACKS and s.get("curriculum", {}).get(
+                    t["skill"]
+                ) == curriculum.catalog().get(t["skill"]):
+                    t["demo"] = curriculum.demonstration(p, t) + (
+                        " I worked on your correction. " + t["feedback"]
+                        if t["feedback"]
+                        else ""
+                    )
         available = [
             r["id"]
             for r in s["people"].values()
@@ -479,7 +499,7 @@ def advance(s, n):
                 ]
             )
             chat(s, a, a, note)
-            event(s, "A note from " + r["name"], note, [a], kind="Note")
+            event(s, "A note from " + r["name"], note, [a], kind="Note", private=True)
     return new
 
 
@@ -516,8 +536,13 @@ def context(s, i, public=False, query=""):
     }
     facts["outfit"] = r["outfits"][r["wear"]]["text"]
     facts["relationships (name, trust, tension, spark)"] = peers
-    if not public:
+    if public:
+        facts["skills"] = {k: r["skills"][k] for k in SKILLS}
+        if facts["activity"].startswith("Practicing "):
+            facts["activity"] = "Practicing"
+    else:
         facts["interests"] = r["interests"]
+        facts["earned privileges"] = [g["text"] for g in r.get("privileges", [])]
         ratings = r.get("feedback", [])
         facts["style feedback"] = [
             {k: v for k, v in f.items() if k in ("aspect", "direction", "text")}
@@ -531,13 +556,25 @@ def context(s, i, public=False, query=""):
             )
             for aspect in sorted({x["aspect"] for x in ratings})
         }
-        facts["confirmed lessons"] = retrieve(r["rules"], query, 5, ("text", "note"))
+        facts["confirmed lessons"] = [
+            {key: v for key, v in entry.items() if key != "id"}
+            for entry in retrieve(r["rules"], query, 5, ("text", "note"))
+        ]
         facts["personal memories"] = [
             m["text"] for m in retrieve(r["memories"], query, 8)
         ]
         facts["journal"] = r["journal"][:4]
-        facts["practice"] = active(s, i)
-        facts["preferences"] = retrieve(s["preferences"], query, 8)
+        active_lesson = active(s, i)
+        facts["practice"] = (
+            {
+                key: v
+                for key, v in active_lesson.items()
+                if key in ("skill", "brief", "feedback", "state", "demo")
+            }
+            if active_lesson
+            else None
+        )
+        facts["preferences"] = [v["text"] for v in retrieve(s["preferences"], query, 8)]
         facts["proposed next lesson"] = insight(s, r)
     return facts
 
@@ -546,6 +583,29 @@ def offline(s, i, msg, shared=False):
     r = person(s, i)
     t = active(s, i)
     m = msg.lower()
+    if not shared and ("privilege" in m or "earned" in m):
+        grants = r.get("privileges", [])
+        return (
+            ("I earned this for " + grants[0]["skill"] + " · " + grants[0]["text"])
+            if grants
+            else "I haven’t earned a standing privilege yet. May I propose one for my next lesson?"
+        )
+    if shared and any(
+        term in m for term in ("terms", "wager", "proposal", "ritual", "offer")
+    ):
+        current = next(
+            (
+                x
+                for x in s.get("rituals", [])
+                if x["choice"] == "Gather"
+                and x["room"] == s["location"]
+                and i in x["ids"]
+                and s["time"] - x["at"] < 6
+            ),
+            None,
+        )
+        if current:
+            return manor.terms(current, i)
     if not shared and "feedback" in m and r.get("feedback"):
         f = r["feedback"][0]
         return f["direction"] + " emphasis on " + f["aspect"].lower() + ". " + f["text"]

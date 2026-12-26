@@ -1,4 +1,4 @@
-# Version 3.0 prototype test notes
+# Version 3.0 Prototype 2 test notes
 
 The local version 1 milestone established the estate, server, assignment and approval flow, SQLite save and reload. Version 2 adds social events, memories, background time, group and private dialogue, a photo studio with likeness controls, feedback, saved branches, deployment and browser tests.
 
@@ -10,7 +10,7 @@ From the extracted directory use Python 3.11 or newer.
 python -m unittest discover -s tests -v
 ```
 
-The 69 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
+The 87 tests exercise the actual simulation and SQLite code. They include a full simulated year, accelerated clock recovery, private and shared memories, concurrent edits, learning, stop behavior, save and restore, media separation, credential redaction, authenticated HTTP calls and a backup integrity check. The model tests use local HTTP fixtures that accept chat requests, images and ComfyUI graphs and return known replies or an existing PNG. They do not measure generation quality.
 
 The device tests use an in-process Handy service double. They check the REST envelope, read-only preflight, firmware and capability gates, stroke and speed limits, initiating-tab ownership, single-use permits, lost Play replies, quota handling, buffering, starvation, missing heartbeats during blocked requests, urgent and final stops, unconfirmed stop handling and estate safewords.
 
@@ -23,13 +23,16 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/browser.py
 python tests/companion.py
+python tests/house_browser.py
 ```
 
 The browser test starts a disposable server and provider fixture, checks navigation at 1440, 390 and 320 CSS pixels, then exercises training, private feedback, shared events, room changes, gallery imports, model settings, a two-person queued photo, chat while typing, profile creation, restore and stop/resume. The browser also checks library and profile import, waveform export, manual start, heartbeat, Escape, navigation, Stop and physical recovery prompts against the simulated Handy. The first signed-out request to /state intentionally gets HTTP 401. Testing uses temporary data, not a running user's estate.
 
+The house browser test exercises a ritual gathering, private instruction, training approval, an earned privilege, prompt inspection, custom skill privacy, the D/s demo and mobile layouts. Server tests cover rank, revocation, migration defaults, retrying one-hour lessons, balanced record selection, structured failures, speaker order and cancellation between calls.
+
 The companion test loads the shipping extension ZIP into a simulated Marinara tab. A separate origin runs the actual estate server. It exercises chat binding, scoped lorebook creation, update and removal, memory review, hidden-reply exclusion, disconnect on a chat change, the 16-response demo, JSON export, a four-request audition against a local HTTP fixture and the interactive budget planner. Lab unit checks also cover anonymization, saved ratings, startup recovery, key isolation, routing, quota failure, duplicate requests and late results after Stop.
 
-A disposable save created by the 2.1.1 package was opened by the 3.0 server. Apart from the expected revision increment, its estate state was identical. The sample checkpoint, private note and selected test endpoint were preserved.
+A disposable save created by the 2.1.1 package was opened by the 3.0 server. Apart from the expected revision increment, its estate state was identical. The sample checkpoint, private note and selected test endpoint were preserved. A separate Prototype 1 to Prototype 2 upgrade test retained a sample memory, the active route, a saved checkpoint and eight audition results.
 
 ## Release verification scope
 
@@ -38,4 +41,4 @@ A disposable save created by the 2.1.1 package was opened by the 3.0 server. Apa
 - Windows batch and Docker Compose launchers are included. A Windows host and a Docker daemon were unavailable for execution. Run the hosting checks on your target system before moving a permanent estate.
 - No physical device or live Handy service was used. Check hardware operation separately using the [unloaded test procedure](HANDY.md). The sample imports use trainer-compatible data, without a private library or profile.
 - Studio tests compare the preview against local mock requests for both image APIs. They cover saved styling, optional wardrobe references, visual feedback, daily photos, adult checks, provider declines and retries. No live moderation service or image classifier was tested.
-- A simulation tick can create a short scripted encounter. Optional background dialogue rewrites the most recent new encounter during an idle tick. Each automatic advance or manual time jump considers the latest encounter for a photo, with a ceiling of one automatic request per estate day. This is an event-driven simulation, not continuously running independent model processes.
+- A simulation tick can create a short scripted encounter. Optional background dialogue rewrites the most recent public encounter during an idle tick. Each automatic advance or manual time jump considers the latest encounter for a photo, with a ceiling of one automatic request per estate day. This is an event-driven simulation, not continuously running independent model processes.

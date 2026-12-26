@@ -65,6 +65,55 @@ def check_image_response(response, status=None):
         )
 
 
+class Reply(str):
+    """Text with an optional provider truncation flag, never interpreted as code."""
+
+    def __new__(cls, text, cut=False):
+        obj = super().__new__(cls, text)
+        obj.cut = cut
+        return obj
+
+
+def chat_error(response, status=None):
+    """Interpret structured status only. Ordinary in-character speech is never classified."""
+    err = response.get("error") if isinstance(response, dict) else None
+    codes = (
+        {str(err.get(k, "")).lower() for k in ("code", "type")}
+        if isinstance(err, dict)
+        else set()
+    )
+    prefix = f"Provider HTTP {status}. " if status else "Provider "
+    if codes.intersection(
+        {
+            "moderation_blocked",
+            "content_filter",
+            "safety_violation",
+            "content_policy_violation",
+            "content_filtered",
+        }
+    ):
+        raise ValueError(
+            prefix + "declined this text request under its content policy."
+        )
+    if status in (401, 403):
+        raise ValueError(prefix + "access denied. Check the key and model permissions.")
+    if status == 429:
+        raise ValueError(prefix + "rate limit or quota reached. No automatic retry.")
+    if status == 402 or "insufficient_quota" in codes:
+        raise ValueError(prefix + "quota or plan issue. Check the subscription.")
+    if codes.intersection(
+        {"context_length_exceeded", "context_window_exceeded", "prompt_too_long"}
+    ):
+        raise ValueError(
+            prefix
+            + "context limit exceeded. Use a smaller scene window or reply limit."
+        )
+    if err and not status:
+        raise ValueError(
+            "Provider reported a text generation error. Check the model and endpoint."
+        )
+
+
 def validate_url(url):
     u = urllib.parse.urlsplit(url)
     require(
@@ -121,12 +170,20 @@ def request(base, path, key="", data=None, binary=False, timeout=120):
             return raw if binary else json.loads(raw)
     except urllib.error.HTTPError as e:
         with e:
-            if path in ("/images/generations", "/images/edits", "/prompt"):
+            if path in (
+                "/images/generations",
+                "/images/edits",
+                "/prompt",
+                "/chat/completions",
+            ):
                 try:
                     response = json.loads(e.read(65536))
                 except (ValueError, OSError):
                     response = None
-                check_image_response(response, e.code)
+                if path == "/chat/completions":
+                    chat_error(response, e.code)
+                else:
+                    check_image_response(response, e.code)
         raise ValueError(
             f"Provider returned HTTP {e.code}. Check model, endpoint, credentials and request support."
         ) from None
@@ -166,7 +223,7 @@ def text(c, messages):
         dict(
             model=c["text_model"],
             messages=messages,
-            max_tokens=1024 if c.get("lab_selected") else 420,
+            max_tokens=c.get("reply_cap") or (1024 if c.get("lab_selected") else 420),
             temperature=0.83,
         ),
     )
@@ -174,17 +231,46 @@ def text(c, messages):
 
 
 def read_reply(out):
+    chat_error(out)
     try:
-        reply = out["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError):
-        raise ValueError("Expected a chat completions response.")
-    require(isinstance(reply, str), "Expected a text answer.")
-    reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.DOTALL | re.I)
-    require(
-        "<think>" not in reply.lower(),
-        "Incomplete reasoning response. Check output limit.",
-    )
-    return field(reply, 8000, True)
+        choice = out["choices"][0]
+        reason = choice.get("finish_reason")
+        if reason in ("content_filter", "safety", "blocked", "content_filtered"):
+            raise ValueError("Provider filtered the reply. No text was saved.")
+        message = choice.get("message") or {}
+        if message.get("refusal"):
+            raise ValueError(
+                "Provider returned a structured refusal. No text was saved."
+            )
+        reply = message.get("content")
+        if isinstance(reply, list):
+            reply = "".join(
+                x["text"]
+                for x in reply
+                if isinstance(x, dict)
+                and x.get("type") in ("text", "output_text")
+                and isinstance(x.get("text"), str)
+            )
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise ValueError(
+            "Provider response did not match the chat completions format."
+        ) from None
+    cut = reason in ("length", "max_tokens")
+    if isinstance(reply, str):
+        reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.DOTALL | re.I).strip()
+        if "<think>" in reply.lower():
+            raise ValueError(
+                "Provider returned incomplete reasoning. Check the output token limit."
+            )
+    if not isinstance(reply, str) or not reply:
+        if cut:
+            raise ValueError(
+                "Provider exhausted the output token limit before returning text."
+            )
+        raise ValueError(
+            "Provider returned no visible text. Check the model and reasoning settings."
+        )
+    return Reply(field(reply, 24000, True), cut)
 
 
 def probe(c, kind):
@@ -240,15 +326,17 @@ def mime(raw):
     raise ValueError("Only PNG, JPEG and WebP images are accepted.")
 
 
-def visual_text(txt):
-    # Keep the fictional-adult boundary independent of provider-specific styling.
+def visual_text(txt, source="Visual description"):
+    # A small edit is unrelated to age. Only exempt the exact editing phrase.
+    checked = re.sub(r"\bminor (?=adjustments?\b)", "", txt, flags=re.I)
     require(
         not re.search(
             r"\b(child\w*|underage|minors?|teen\w*|schoolgirl|loli)\b",
-            txt,
+            checked,
             re.IGNORECASE,
         ),
-        "Studio is for fictional adults aged 21 or older.",
+        source
+        + " · Studio is for fictional adults aged 21 or older. Check the age-related wording.",
     )
     return " ".join(txt.splitlines())[:800]
 
@@ -282,9 +370,9 @@ def plan(s, c, d):
         phrase = f"{pos}: fictional adult woman aged {age}. {visual_text(r['look'])}."
         if outfit:
             ids.append(outfit["id"])
-            phrase += f" Wardrobe: {visual_text(outfit['text'])}."
+            phrase += f" Wardrobe: {visual_text(outfit['text'], 'Outfit')}."
             if outfit["notes"]:
-                phrase += " " + visual_text(outfit["notes"])
+                phrase += " " + visual_text(outfit["notes"], "Wardrobe corrections")
         if not inline:
             for key in r["refs"][: 1 if b else c["refs"]]:
                 photo = find(r["photos"], key)
@@ -306,7 +394,7 @@ def plan(s, c, d):
             for x in [x for x in r["photos"] if x["feedback"] and x["rating"]][:3]:
                 phrase += (
                     (" Preserve: " if x["rating"] > 0 else " Avoid: ")
-                    + visual_text(x["feedback"])
+                    + visual_text(x["feedback"], "Likeness feedback")
                     + "."
                 )
         phrases.append(phrase)

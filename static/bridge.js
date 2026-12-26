@@ -75,7 +75,7 @@ window.addEventListener("message", (e) => {
     openBox(
       "Review memory",
       `${notes("From " + b.host + " · " + pairedChat + ". This note can be included in future private replies. Review and edit it first.")}
- <form id="bridge-note">${select("Remembered by", "id", names(), who)}${area("Private note", "text", m.text.slice(0, 800), 800, "required")}${submit("Save memory")}</form>`,
+ <form id="bridge-note">${select("Remembered by", "id", names(), who)}${area("Private note", "text", m.text.slice(0, 800), 800, "required")}${submit("Save memory")}${B("Draft a lesson instead", "house-note")}</form>`,
     );
   }
 });
@@ -103,7 +103,7 @@ function bridgePage() {
      check(avatar(r, 28) + " " + h(r.name), "r-" + r.id, r.id === who),
    )
    .join("")}
- <hr/>${check("Include current wardrobe", "wardrobe", true)}${check("Include bonds and latest witnessed encounter between selected residents", "social")}${check("Include latest approved lesson text", "lesson")}${area("Optional scene direction", "scene", "", 420)}${submit("Preview scene")}</form></div></div>`;
+ <hr/>${check("Include current wardrobe", "wardrobe", true)}${check("Include bonds and latest witnessed encounter between selected residents", "social")}${check("Include custom skill names and levels", "courses")}${check("Include active privileges", "privileges")}${check("Include latest approved lesson and correction", "lesson")}${area("Optional scene direction", "scene", "", 420)}${submit("Preview scene")}</form></div></div>`;
 }
 let reviewedScene = "";
 async function bridgeForm(k, d) {
@@ -128,11 +128,22 @@ async function bridgeForm(k, d) {
       "Limits · " + r.limits,
       "Training · " +
         Object.entries(r.skills)
+          .filter(([k]) => d.courses || !Object.hasOwn(s.curriculum, k))
           .map(([k, n]) => k + " " + rank(n))
           .join(", "),
     );
+    if (d.privileges && r.privileges.length)
+      lines.push(
+        "Earned privileges within agreed limits · " +
+          r.privileges.map((g) => g.text).join(" / "),
+      );
     if (d.wardrobe) lines.push("Wardrobe · " + r.outfits[r.wear].text);
-    if (d.lesson && r.rules.length) lines.push("Approved · " + r.rules[0].text);
+    if (d.lesson && r.rules.length)
+      lines.push(
+        "Approved · " +
+          r.rules[0].text +
+          (r.rules[0].note ? " · Correction · " + r.rules[0].note : ""),
+      );
   }
   if (d.social && cast.length > 1) {
     const ids = new Set(cast.map((r) => r.id));
