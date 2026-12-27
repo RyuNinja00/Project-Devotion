@@ -327,6 +327,12 @@ def halt(s):
 
 
 def simmer(c, s, n):
+    # Any decision queued for the old hour becomes obsolete on advancement,
+    # including one whose remote request is still in flight. Retire it before
+    # scheduling work for the new hour; the single worker remains serial.
+    for job in pending(s):
+        if job["kind"] == "decision":
+            agency.supersede(s, job)
     recent = [e for e in S.advance(s, n) if not e["private"]]
     cfg = lab.routed(config(c), True)
     candidate = agency.suggest(s) if s["agency"]["mode"] == "AI" else None

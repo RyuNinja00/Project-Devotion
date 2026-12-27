@@ -960,13 +960,18 @@ def job_dossier(s, job):
     return dossier(s, p["actor"], social_turn=p.get("socialTurn", False))
 
 
+def supersede(s, job):
+    """Persist the terminal receipt once a pending decision loses its context."""
+    job.update(
+        status="Cancelled",
+        label="Decision superseded · " + E.person(s, job["payload"]["actor"])["name"],
+        error="",
+    )
+
+
 def finish(s, job, result, error=""):
     if not unchanged(s, job):
-        job.update(
-            status="Cancelled",
-            label="Decision superseded · "
-            + E.person(s, job["payload"]["actor"])["name"],
-        )
+        supersede(s, job)
         return
     i = job["payload"]["actor"]
     pack = job_dossier(s, job)

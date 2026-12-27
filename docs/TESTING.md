@@ -161,3 +161,8 @@ Verified 2026-12-26 (Pacific) on Linux/Python 3.12.16: all 193 Python tests pass
 ## Authentication lifetime follow-up
 
 `python3 -m unittest discover -s tests -p test_auth_lifetime.py -v` uses a real loopback HTTP server with disposable SQLite data, a fixture password, independent wall and monotonic test clocks and small patched capacity values. Seven regressions failed on the previous provider-cooldown branch: backward/forward wall clock session expiry, throttle bypass after a forward adjustment, unrelated stale peer and session cleanup, normal API session cleanup, and both admission-table capacities. The fixed suite also checks concurrent failed attempts share the same ten-attempt budget. Existing cookie attributes, logout, bridge and provider behavior remain covered by the regular suite. Expiry is process-local; restart clears sessions and failed-login records as before. No real reverse proxy, live installation or paid service was used.
+
+
+## Superseded queue follow-up
+
+`python3 -m unittest discover -s tests -p test_stale_queue.py -v` exercises manual advancement, profile/memory edit during grace, grace expiry while a fake provider is blocked, and an invalid context observed between provider calls then restored before commit. Four reproduced failures on the prior branch now pass. The fifth test checks that a valid queued decision still defers the accelerated clock. The event-gated blocked-call test also confirms that the newly queued choice does not start in parallel, late output produces no state change or new revision, and the original request is not replayed. These tests use disposable SQLite and in-process neutral model doubles; they do not prove that an external provider stops work.

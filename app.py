@@ -163,7 +163,12 @@ def update_time(now):
             s["clock"] = now
             changed = True
         job = V.agency.in_flight(s)
-        current_job = job and job["at"] == s["time"]
+        if job and not V.agency.unchanged(s, job):
+            # An invalid decision no longer deserves the inference grace window.
+            V.agency.supersede(s, job)
+            job = None
+            changed = True
+        current_job = bool(job)
         if current_job:
             deadline = job["payload"].get("graceUntil", 0)
             latest = now + V.DECISION_GRACE_SECONDS
@@ -209,19 +214,22 @@ def run_job():
         def active():
             with db() as connection:
                 latest = load(connection)
-                return any(
-                    queued["id"] == j["id"] and queued["status"] == "Working"
-                    for queued in latest["jobs"]
-                ) and (j["kind"] != "decision" or V.agency.unchanged(latest, j))
+                target = next(
+                    (queued for queued in latest["jobs"]
+                     if queued["id"] == j["id"] and queued["status"] == "Working"),
+                    None,
+                )
+                if not target:
+                    return False
+                if target["kind"] == "decision" and not V.agency.unchanged(latest, target):
+                    # Once observed invalid, it is terminal even if context changes
+                    # back before the original provider call returns.
+                    V.agency.supersede(latest, target)
+                    save(connection, latest)
+                    return False
+                return True
 
         if not active():
-            if j["kind"] == "decision":
-                with db() as c:
-                    latest = load(c)
-                    for item in latest["jobs"]:
-                        if item["id"] == j["id"] and item["status"] == "Working":
-                            item["status"] = "Cancelled"
-                            save(c, latest)
             return True
         res = V.perform(j, cfg, args, active)
         with db() as c:
@@ -231,8 +239,8 @@ def run_job():
                 V.finish(c, latest, target, res)
                 save(c, latest)
     except V.P.JobCancelled:
-        # The persistent job already stopped being Working; the remote request
-        # may have been accepted, so neither mark it failed nor resubmit it.
+        # A false liveness check already persisted a terminal state or observed
+        # explicit cancellation. Never retry a possibly accepted remote request.
         return True
     except Exception as ex:
         with db() as c:
