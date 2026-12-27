@@ -477,8 +477,27 @@ def graph(c, prompt, paths, seed, duo=False, negative=COMFY_NEGATIVE):
     return g
 
 
-def render(c, p, files):
+class JobCancelled(RuntimeError):
+    """Local worker was cancelled; no implication about remote acceptance."""
+
+
+def render(c, p, files, active=lambda: True):
     url, key = c["image_url"], c["image_key"]
+
+    def checkpoint():
+        if not active():
+            raise JobCancelled("Local request cancelled.")
+
+    def call(*args, **kwargs):
+        # Never send another request following local cancellation. An in-flight
+        # blocking HTTP request may still finish remotely; do not interrupt a
+        # shared remote queue or retry an ambiguous submission.
+        checkpoint()
+        result = request(*args, **kwargs)
+        checkpoint()
+        return result
+
+    checkpoint()
     if c["image_mode"] == "OpenAI-compatible":
         args = dict(
             model=p["model"],
@@ -494,9 +513,9 @@ def render(c, p, files):
                     for mt, raw in files
                 ],
             )
-            resp = request(url, "/images/edits", key, body, timeout=360)
+            resp = call(url, "/images/edits", key, body, timeout=360)
         else:
-            resp = request(url, "/images/generations", key, args, timeout=360)
+            resp = call(url, "/images/generations", key, args, timeout=360)
         check_image_response(resp)
         item = resp["data"][0]
         require(
@@ -506,7 +525,7 @@ def render(c, p, files):
         return base64.b64decode(item["b64_json"], validate=True)
     paths = []
     for mt, raw in files:
-        row = request(
+        row = call(
             url,
             "/upload/image",
             key,
@@ -521,11 +540,11 @@ def render(c, p, files):
         len(p["ids"]) > 1,
         p.get("negative", COMFY_NEGATIVE),
     )
-    resp = request(url, "/prompt", key, {"prompt": g})
+    resp = call(url, "/prompt", key, {"prompt": g})
     check_image_response(resp)
     pid = resp["prompt_id"]
     for _ in range(300):
-        hist = request(
+        hist = call(
             url, "/history/" + urllib.parse.quote(pid, safe=""), key, timeout=30
         ).get(pid)
         if hist:
@@ -535,7 +554,7 @@ def render(c, p, files):
             )
             outs = hist["outputs"].get("13", {}).get("images", [])
             require(outs, "No image from ComfyUI output 13.")
-            return request(
+            return call(
                 url,
                 "/view?"
                 + urllib.parse.urlencode(

@@ -138,3 +138,12 @@ python3 -m unittest discover -s tests -p test_backup_publication.py -v
 No real Docker daemon, Unraid volume, provider, live data or hardware was used. Docker command responses are test doubles; use the documented host-side preflight on the actual deployment before replacing a container. Hard-link publication was exercised on the local Linux filesystem, not on every supported backup filesystem.
 
 Verified 2026-12-26 on Linux/Python 3.12.16: all 180 Python tests passed (13 additional tests over the clock candidate), companion ZIP matched source, both 14-day synthetic simulations retained baseline counts, and P3/P4/P5 database upgrade/restart/checkpoint recovery passed.
+
+
+## Cooperative provider cancellation follow-up
+
+Two reproducible baseline failures occurred on the actual general-job worker: when a synthetic background history read was cancelled in flight, an empty result caused another history GET; a completed result caused an unwanted output GET. A foreground reply remained queued behind that worker even on a different configured host. The worker now checks persistent job liveness before and after provider requests and exits locally when cancellation is observed. It avoids changing already-cancelled jobs or committing late output. The existing restart rule still fails interrupted accepted work for manual review rather than repeating a submission.
+
+Run `python3 -m unittest discover -s tests -p test_job_cancellation.py -v`. The event-controlled fixtures cover cancellation during empty/completed history reads, same-host and independent-host queue recovery, cancellation before submission or after uploading, after acceptance, during a poll delay, and non-replay on restart. All requests are mocked; the test uses the actual SQLite job queue and the actual worker entry point. It verifies no extra requests, no media attachment and completion of the waiting reply. It does not measure actual provider latency. Local cancellation can only take effect at a request boundary; an already-accepted generation can continue remotely. No shared remote cancellation, new concurrency or automatic POST retry was introduced.
+
+Verified 2026-12-26 on Linux/Python 3.12.16: all 187 Python tests passed (seven additional tests), both baseline 14-day simulations, companion ZIP and P3/P4/P5 migration/restart/checkpoint checks passed. No live service was used.

@@ -210,11 +210,17 @@ def run_job():
             if target and target["status"] == "Working":
                 V.finish(c, latest, target, res)
                 save(c, latest)
+    except V.P.JobCancelled:
+        # The persistent job already stopped being Working; the remote request
+        # may have been accepted, so neither mark it failed nor resubmit it.
+        return True
     except Exception as ex:
         with db() as c:
             latest = load(c)
+            changed = False
             for k in latest["jobs"]:
                 if k["id"] == j["id"] and k["status"] == "Working":
+                    changed = True
                     if k["kind"] == "decision":
                         detail = (
                             str(ex)[:180]
@@ -229,7 +235,8 @@ def run_job():
                         if type(ex) is ValueError
                         else "Unexpected provider response. Check the selected API format.",
                     )
-            save(c, latest)
+            if changed:
+                save(c, latest)
     return True
 
 

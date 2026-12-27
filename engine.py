@@ -791,7 +791,7 @@ def perform(job, cfg, args, active=lambda: True):
     if job["kind"] == "decision":
         return agency.generate(cfg, *args, P.text, active)
     if job["kind"] == "photo":
-        return P.render(cfg, p, args)
+        return P.render(cfg, p, args, active=active)
     if job["kind"] == "probe":
         return P.probe(cfg, p["kind"])
     if job["kind"] in ("dialogue", "author"):
