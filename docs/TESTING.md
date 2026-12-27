@@ -166,3 +166,8 @@ Verified 2026-12-26 (Pacific) on Linux/Python 3.12.16: all 193 Python tests pass
 ## Superseded queue follow-up
 
 `python3 -m unittest discover -s tests -p test_stale_queue.py -v` exercises manual advancement, profile/memory edit during grace, grace expiry while a fake provider is blocked, and an invalid context observed between provider calls then restored before commit. Four reproduced failures on the prior branch now pass. The fifth test checks that a valid queued decision still defers the accelerated clock. The event-gated blocked-call test also confirms that the newly queued choice does not start in parallel, late output produces no state change or new revision, and the original request is not replayed. These tests use disposable SQLite and in-process neutral model doubles; they do not prove that an external provider stops work.
+
+
+## HTTP request lifecycle follow-up
+
+`python3 -m unittest discover -s tests -p test_http_lifecycle.py -v` starts a real disposable loopback HTTP server. Six regressions failed on the previous branch: truncated valid JSON (local mutation and bridge read), conflicting body framing, slow body expiry, and blocked writes on unchanged polling and a bridge conflict. The fixed suite also verifies a normal body spanning multiple reads and the original size ceilings. Blocking response writes are event-gated in a test double while another authenticated loopback request commits a checkpoint and health remains available. No external services, credentials, real device or live installation are used. A request that has already committed may have its response lost; never infer rollback solely from a transport failure.

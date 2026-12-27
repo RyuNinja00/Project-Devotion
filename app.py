@@ -280,7 +280,12 @@ def runner(clock=False):
         time.sleep(5 if clock else 0.75)
 
 
+class BodyTimeout(Exception):
+    """The declared request body did not arrive within its read budget."""
+
+
 class Handler(BaseHTTPRequestHandler):
+    BODY_TIMEOUT = 120
     server_version = "Devotion"
     sys_version = ""
 
@@ -311,8 +316,11 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         )
-        self.end_headers()
-        self.wfile.write(content)
+        # A response may disappear after the transaction committed. Do not
+        # attempt another response or mistake the disconnect for a failed action.
+        with contextlib.suppress(BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
+            self.end_headers()
+            self.wfile.write(content)
 
     def session(self):
         cookies = SimpleCookie()
@@ -367,6 +375,40 @@ class Handler(BaseHTTPRequestHandler):
             + ("; Secure" if os.getenv("DEVOTION_HTTPS") == "1" else ""),
         )
 
+    def read_body(self, limit, length_error):
+        # This HTTP/1.0 server supports fixed-length JSON only. Reject
+        # ambiguous framing rather than accepting a complete-looking prefix.
+        lengths = self.headers.get_all("Content-Length", [])
+        E.require(
+            len(lengths) == 1 and self.headers.get_all("Transfer-Encoding") is None,
+            "Provide one Content-Length and no Transfer-Encoding.",
+        )
+        length = lengths[0].strip()
+        E.require(length.isascii() and length.isdecimal(), length_error)
+        n = int(length)
+        E.require(0 < n <= limit, length_error)
+        deadline = time.monotonic() + self.BODY_TIMEOUT
+        timeout = self.connection.gettimeout()
+        raw = bytearray()
+        try:
+            while len(raw) < n:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise BodyTimeout()
+                self.connection.settimeout(min(timeout, remaining) if timeout else remaining)
+                # read1 performs at most one underlying read, so an active
+                # trickle cannot keep extending the total body deadline.
+                chunk = self.rfile.read1(min(n - len(raw), 65536))
+                E.require(bool(chunk), "Incomplete request body.")
+                raw.extend(chunk)
+            if time.monotonic() > deadline:
+                raise BodyTimeout()
+        except TimeoutError:
+            raise BodyTimeout() from None
+        finally:
+            self.connection.settimeout(timeout)
+        return json.loads(raw)
+
     def bridge(self):
         host = hybrid.origin()
         if not host or self.headers.get("Origin") != host:
@@ -379,25 +421,25 @@ class Handler(BaseHTTPRequestHandler):
             or self.headers.get_content_type() != "application/json"
         ):
             return self.send(405, {"error": "Use a JSON POST."})
-        n = int(self.headers.get("Content-Length", "0"))
-        E.require(0 < n <= 8192, "Invalid command length.")
-        d = json.loads(self.rfile.read(n))
+        d = self.read_body(8192, "Invalid command length.")
         E.require(isinstance(d, dict), "Invalid command.")
         with db() as c:
             estate = hybrid.authorize(c, self.headers.get("Authorization", ""))
             if not estate:
-                return self.send(401, {"error": "Pair again using a valid Estate key."})
-            s = load(c)
-            if d.get("op") != "read":
-                if d.get("estate") != estate or d.get("revision") != s["revision"]:
-                    return self.send(
-                        409,
-                        {"error": "The estate changed. Refresh before trying again."},
-                    )
-                hybrid.execute(c, s, d)
-                save(c, s)
-            reply = hybrid.snapshot(s, estate)
-        self.send(200, reply)
+                status, reply = 401, {"error": "Pair again using a valid Estate key."}
+            else:
+                s = load(c)
+                write = d.get("op") != "read"
+                if write and (d.get("estate") != estate or d.get("revision") != s["revision"]):
+                    status, reply = 409, {
+                        "error": "The estate changed. Refresh before trying again."
+                    }
+                else:
+                    if write:
+                        hybrid.execute(c, s, d)
+                        save(c, s)
+                    status, reply = 200, hybrid.snapshot(s, estate)
+        self.send(status, reply)
 
     def handle_api(self):
         url = urlsplit(self.path).path
@@ -440,9 +482,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     403, {"error": "Refresh Project Devotion using its own address."}
                 )
-            n = int(self.headers.get("Content-Length", "0"))
-            E.require(0 < n <= 12_000_000, "Upload a file under 8 MB.")
-            d = json.loads(self.rfile.read(n))
+            d = self.read_body(12_000_000, "Upload a file under 8 MB.")
             E.require(isinstance(d, dict), "Expected an object.")
             if url == "/login":
                 return self.login(d)
@@ -456,10 +496,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, reply)
         if post and url == "/decision-preview":
             with db() as c:
-                return self.send(
-                    200,
-                    V.agency.preview(load(c), d.get("id"), d.get("socialTurn") is True),
-                )
+                reply = V.agency.preview(load(c), d.get("id"), d.get("socialTurn") is True)
+            return self.send(200, reply)
         if post and url == "/prompt-preview":
             if V.is_stop(d.get("message")):
                 return self.send(200, {"stop": True})
@@ -501,18 +539,22 @@ class Handler(BaseHTTPRequestHandler):
         with db() as c:
             s = load(c)
             if not post and self.headers.get("X-Revision") == str(s["revision"]):
-                return self.send(200, {"unchanged": True})
-            result = None
-            if post:
-                result = action(c, s, d)
-                save(c, s)
-            reply = {"state": view(c, s), "result": result}
+                reply = {"unchanged": True}
+            else:
+                result = None
+                if post:
+                    result = action(c, s, d)
+                    save(c, s)
+                reply = {"state": view(c, s), "result": result}
         self.send(200, reply)
 
     def do_GET(self):
         try:
             self.handle_api()
-        except (BrokenPipeError, ConnectionResetError):
+        except BodyTimeout:
+            with contextlib.suppress(OSError):
+                self.send(408, {"error": "Request body timed out. Refresh before trying again."})
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
         except (
             ValueError,
@@ -522,17 +564,19 @@ class Handler(BaseHTTPRequestHandler):
             OverflowError,
             IndexError,
         ) as e:
-            self.send(
-                400,
-                {
-                    "error": str(e)
-                    if type(e) is ValueError
-                    else "Invalid input. Check the form."
-                },
-            )
+            with contextlib.suppress(OSError):
+                self.send(
+                    400,
+                    {
+                        "error": str(e)
+                        if type(e) is ValueError
+                        else "Invalid input. Check the form."
+                    },
+                )
         except Exception:
             traceback.print_exc()
-            self.send(500, {"error": "Request failed. Check the local server log."})
+            with contextlib.suppress(OSError):
+                self.send(500, {"error": "Request failed. Check the local server log."})
 
     do_POST = do_GET
     do_OPTIONS = do_GET
