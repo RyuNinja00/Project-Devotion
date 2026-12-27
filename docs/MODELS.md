@@ -53,3 +53,10 @@ For a service that supports OpenAI-style image endpoints, use its base URL inclu
 **Test images** checks /models, not a paid render. Some compatible providers lack this listing even if editing works. Check the service directly before spending credits. The app will not fall back to an unrelated provider, use the chat API key for photos or silently drop required pair references. A failure may still have consumed provider credits. Confirm provider status before retrying. Single-provider queue processing helps avoid simultaneous calls from this application.
 
 The bundled example art was generated separately from the user-configured model adapters. Enabling a provider is necessary for fresh AI images. No hosted image API subscription, image model weights or image credentials are included.
+
+
+## Rate-limit recovery
+
+When any Devotion provider request receives HTTP 429, new requests using the same configured server origin and credential wait out the provider's Retry-After window. A missing or invalid header uses a 30-second local cooldown. A valid long wait is not shortened. Requests during the window settle with **Provider cooldown active; no request sent** rather than holding the worker; ordinary clock activity and other configured provider accounts can continue. There is no automatic retry or switch of model/provider. An optional writer failure keeps a valid primary decision with the existing local dialogue.
+
+The cooldown uses monotonic real elapsed time, not accelerated estate time. The daily estate allowance counts decision plans, not provider HTTP calls or subscription charges. A request already in flight may finish or incur a charge. The cooldown tracks exact credentials per origin, not all credentials that may belong to one upstream subscription; check the provider's own quota. The bounded process-local cooldown history is not a durable billing ledger and resets on server restart. Restarting does not reset upstream limits. For manual retry, verify the provider first and wait for its stated window.

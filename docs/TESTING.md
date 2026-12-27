@@ -147,3 +147,12 @@ Two reproducible baseline failures occurred on the actual general-job worker: wh
 Run `python3 -m unittest discover -s tests -p test_job_cancellation.py -v`. The event-controlled fixtures cover cancellation during empty/completed history reads, same-host and independent-host queue recovery, cancellation before submission or after uploading, after acceptance, during a poll delay, and non-replay on restart. All requests are mocked; the test uses the actual SQLite job queue and the actual worker entry point. It verifies no extra requests, no media attachment and completion of the waiting reply. It does not measure actual provider latency. Local cancellation can only take effect at a request boundary; an already-accepted generation can continue remotely. No shared remote cancellation, new concurrency or automatic POST retry was introduced.
 
 Verified 2026-12-26 on Linux/Python 3.12.16: all 187 Python tests passed (seven additional tests), both baseline 14-day simulations, companion ZIP and P3/P4/P5 migration/restart/checkpoint checks passed. No live service was used.
+
+
+## Provider cooldown follow-up
+
+Two baseline failures reproduced a primary 429 and a second optional writer 429 followed by an immediate subsequent network call. A common request-admission mechanism now captures Retry-After on HTTP 429 even when a caller handles the exception, distinguishes cooldown-before-send from upstream rejection, and preserves valid partial results. Six tests exercise a real loopback fake HTTP provider and actual disposable SQLite worker for first/second call failure, independent credential and origin, actual clock progress while the cooldown remains active, monotonic expiration despite wall-clock changes, delta seconds and HTTP dates, invalid/missing header, long wait, non-429 errors, scope identity and bounded capacity. The content and policy validation paths are unchanged. No actual subscription, remote model, provider key, private save or hardware is used.
+
+Run `python3 -m unittest discover -s tests -p test_provider_cooldown.py -v`. Tests do not claim live provider quotas or account aliases; process restart resets the local cooldown table and already-in-flight requests cannot be recalled.
+
+Verified 2026-12-26 (Pacific) on Linux/Python 3.12.16: all 193 Python tests passed, both 14-day simulations retained baseline counts, companion ZIP matched source and P3/P4/P5 upgrade/restart/checkpoint recovery passed. The targeted cooldown suite was rerun after the final diagnostic wording edit.

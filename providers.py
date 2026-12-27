@@ -1,13 +1,18 @@
 """Server-only model clients. No automatic switch to another host or to text-only photos."""
 
 import base64
+import hmac
 import json
+import math
 import re
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 
 from estate import ROOMS, enum, field, find, number, person, require
 
@@ -148,6 +153,87 @@ def config(old, d):
     return c
 
 
+def retry_delay(value, now):
+    """HTTP Retry-After supports delta-seconds or an HTTP date.
+
+    Missing/malformed values get a conservative 30-second local cooldown.
+    Very long valid delays are not shortened to an earlier retry.
+    """
+    value = str(value or "").strip()
+    if re.fullmatch(r"[0-9]+", value):
+        return float(value)
+    try:
+        date = parsedate_to_datetime(value)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=timezone.utc)
+        return max(0, date.timestamp() - now)
+    except (ValueError, TypeError, OverflowError, OSError):
+        return 30
+
+
+class Cooldowns:
+    """Process-local request admission by configured origin and credential.
+
+    No raw credentials, network calls, sleepers or automatic replays. Only
+    new requests are held; a request already in flight cannot be recalled.
+    """
+    LIMIT = 256
+
+    def __init__(self, clock=time.monotonic, wall=time.time):
+        self.clock, self.wall = clock, wall
+        self.lock = threading.Lock()
+        self.salt = secrets.token_bytes(32)
+        self.deadlines = {}
+        self.overflow_until = 0
+
+    def identity(self, base, key):
+        u = urllib.parse.urlsplit(base)
+        origin = (
+            u.scheme, u.hostname, u.port or (443 if u.scheme == "https" else 80)
+        )
+        return hmac.digest(self.salt, json.dumps([origin, key]).encode(), "sha256")
+
+    def prune(self, now):
+        for scope, deadline in list(self.deadlines.items()):
+            if deadline <= now:
+                self.deadlines.pop(scope)
+        if self.overflow_until <= now:
+            self.overflow_until = 0
+
+    def check(self, scope):
+        with self.lock:
+            now = self.clock()
+            self.prune(now)
+            remaining = self.deadlines.get(scope, self.overflow_until) - now
+        if remaining > 0:
+            if math.isfinite(remaining) and remaining <= 86400:
+                seconds = math.ceil(remaining)
+                detail = f"Try again in {seconds} second{'' if seconds == 1 else 's'}."
+            else:
+                detail = "The provider indicated an extended wait."
+            raise ValueError(f"Provider cooldown active; no request sent. {detail}")
+
+    def record(self, scope, retry_after):
+        delay = retry_delay(retry_after, self.wall())
+        with self.lock:
+            now = self.clock()
+            self.prune(now)
+            if delay <= 0:
+                return
+            deadline = now + delay
+            if scope in self.deadlines or len(self.deadlines) < self.LIMIT:
+                self.deadlines[scope] = max(
+                    deadline, self.deadlines.get(scope, 0), self.overflow_until
+                )
+            else:
+                # Do not evict an active limit and admit an early request.
+                # At capacity, conservatively defer untracked identities.
+                self.overflow_until = max(self.overflow_until, deadline)
+
+
+_cooldowns = Cooldowns()
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kw):
         return None
@@ -162,7 +248,10 @@ def request(base, path, key="", data=None, binary=False, timeout=120):
     elif data is not None:
         h["Content-Type"] = "application/json"
         data = json.dumps(data).encode()
-    req = urllib.request.Request(validate_url(base) + path, data=data, headers=h)
+    base = validate_url(base)
+    scope = _cooldowns.identity(base, key)
+    req = urllib.request.Request(base + path, data=data, headers=h)
+    _cooldowns.check(scope)
     try:
         with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as res:
             raw = res.read(28_000_001)
@@ -170,6 +259,12 @@ def request(base, path, key="", data=None, binary=False, timeout=120):
             return raw if binary else json.loads(raw)
     except urllib.error.HTTPError as e:
         with e:
+            if e.code == 429:
+                # Observe at the shared boundary even if the caller chooses
+                # to preserve a partial result and handles the exception.
+                _cooldowns.record(
+                    scope, e.headers.get("Retry-After") if e.headers else None
+                )
             if path in (
                 "/images/generations",
                 "/images/edits",
@@ -184,6 +279,10 @@ def request(base, path, key="", data=None, binary=False, timeout=120):
                     chat_error(response, e.code)
                 else:
                     check_image_response(response, e.code)
+        if e.code == 429:
+            raise ValueError(
+                "Provider HTTP 429. Rate limit or quota reached. No automatic retry."
+            ) from None
         raise ValueError(
             f"Provider returned HTTP {e.code}. Check model, endpoint, credentials and request support."
         ) from None
