@@ -31,13 +31,33 @@ ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DEVOTION_DATA", ROOT / "data"))
 VERSION = "3.0.0-prototype.6"
 LOCK = threading.RLock()
+# Authentication is process-local. Use elapsed time rather than the host's
+# adjustable wall clock, and keep admission state separate from SQLite I/O.
+AUTH_LOCK = threading.Lock()
 SESSIONS = {}
 FAILURES = {}
+SESSION_SECONDS = 43200
+FAILURE_SECONDS = 60
+MAX_FAILURE_IPS = 4096
+MAX_SESSIONS = 1024
 ACCESS = os.environ.get("DEVOTION_PASSWORD", "") or secrets.token_urlsafe(20)
 LOCAL = os.environ.get("DEVOTION_HOST", "127.0.0.1")
 PORT = int(os.environ.get("DEVOTION_PORT", "8797"))
 STATIC = ROOT / "static"
 BOOT = time.time()
+
+
+def prune_sessions(now):
+    """Called with AUTH_LOCK held; remove expired tokens permanently."""
+    for token, deadline in list(SESSIONS.items()):
+        if deadline <= now:
+            del SESSIONS[token]
+
+
+def session_valid(token):
+    with AUTH_LOCK:
+        prune_sessions(time.monotonic())
+        return token in SESSIONS
 
 
 @contextlib.contextmanager
@@ -293,29 +313,49 @@ class Handler(BaseHTTPRequestHandler):
         return cookies["devotion"].value if "devotion" in cookies else ""
 
     def login(self, d):
-        now = time.time()
         ip = self.client_address[0]
-        with LOCK:
-            fails = FAILURES[ip] = [t for t in FAILURES.get(ip, []) if now - t < 60]
-            if len(fails) >= 10:
-                return self.send(429, {"error": "Try again in one minute."})
-            if not secrets.compare_digest(
+        token = None
+        with AUTH_LOCK:
+            now = time.monotonic()
+            prune_sessions(now)
+            # Entries are small (at most ten timestamps per peer) and expire
+            # on any login attempt, not just when that peer returns.
+            for peer, times in list(FAILURES.items()):
+                active = [t for t in times if now - t < FAILURE_SECONDS]
+                if active:
+                    FAILURES[peer] = active
+                else:
+                    del FAILURES[peer]
+            fails = FAILURES.get(ip, [])
+            if len(fails) >= 10 or (
+                not fails and len(FAILURES) >= MAX_FAILURE_IPS
+            ):
+                # Do not evict an active throttle to admit an unknown peer.
+                status, body = 429, {"error": "Try again in one minute."}
+            elif not secrets.compare_digest(
                 str(d.get("password", "")).encode(), ACCESS.encode()
             ):
                 fails.append(now)
-                return self.send(403, {"error": "Incorrect estate password."})
-            FAILURES.pop(ip, None)
-            for k, t in list(SESSIONS.items()):
-                if t <= now:
-                    del SESSIONS[k]
-            token = secrets.token_urlsafe(32)
-            SESSIONS[token] = now + 43200
+                FAILURES[ip] = fails
+                status, body = 403, {"error": "Incorrect estate password."}
+            else:
+                FAILURES.pop(ip, None)
+                if len(SESSIONS) >= MAX_SESSIONS:
+                    status, body = 429, {
+                        "error": "Too many active sessions. Sign out of an existing session or wait for one to expire."
+                    }
+                else:
+                    token = secrets.token_urlsafe(32)
+                    SESSIONS[token] = now + SESSION_SECONDS
+        # Never perform potentially blocking socket I/O under the auth lock.
+        if token is None:
+            return self.send(status, body)
         return self.send(
             200,
             {"ok": True},
             cookie="devotion="
             + token
-            + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"
+            + f"; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_SECONDS}"
             + ("; Secure" if os.getenv("DEVOTION_HTTPS") == "1" else ""),
         )
 
@@ -399,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
             if url == "/login":
                 return self.login(d)
         token = self.session()
-        if SESSIONS.get(token, 0) <= time.time():
+        if not session_valid(token):
             return self.send(401, {"error": "Sign in to your estate."})
         if post and url == "/bridge-key":
             with db() as c:
@@ -431,7 +471,8 @@ class Handler(BaseHTTPRequestHandler):
             HANDY.stop("Signed out")
             with db() as c:
                 lab.stop(c)
-            SESSIONS.pop(token, None)
+            with AUTH_LOCK:
+                SESSIONS.pop(token, None)
             return self.send(200, {}, cookie="devotion=; Path=/; Max-Age=0")
         if not post and url.startswith("/media/"):
             with db() as c:

@@ -156,3 +156,8 @@ Two baseline failures reproduced a primary 429 and a second optional writer 429 
 Run `python3 -m unittest discover -s tests -p test_provider_cooldown.py -v`. Tests do not claim live provider quotas or account aliases; process restart resets the local cooldown table and already-in-flight requests cannot be recalled.
 
 Verified 2026-12-26 (Pacific) on Linux/Python 3.12.16: all 193 Python tests passed, both 14-day simulations retained baseline counts, companion ZIP matched source and P3/P4/P5 upgrade/restart/checkpoint recovery passed. The targeted cooldown suite was rerun after the final diagnostic wording edit.
+
+
+## Authentication lifetime follow-up
+
+`python3 -m unittest discover -s tests -p test_auth_lifetime.py -v` uses a real loopback HTTP server with disposable SQLite data, a fixture password, independent wall and monotonic test clocks and small patched capacity values. Seven regressions failed on the previous provider-cooldown branch: backward/forward wall clock session expiry, throttle bypass after a forward adjustment, unrelated stale peer and session cleanup, normal API session cleanup, and both admission-table capacities. The fixed suite also checks concurrent failed attempts share the same ten-attempt budget. Existing cookie attributes, logout, bridge and provider behavior remain covered by the regular suite. Expiry is process-local; restart clears sessions and failed-login records as before. No real reverse proxy, live installation or paid service was used.

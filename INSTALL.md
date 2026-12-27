@@ -194,3 +194,8 @@ The upgrade check requires a nonempty, accessible estate file and performs the s
 | AI replies work but decisions say Local | Configure both the model route and **House life → Set up AI**. Changing the estate endpoint or model disables AI decisions until you enable them again. |
 
 For additional configuration see [Hosting](docs/HOSTING.md). For behavior once signed in, use [the user guide](docs/USER-GUIDE.md).
+
+
+### Login limits and host clock adjustments
+
+The local password session is valid for 12 hours from login, and ten failed attempts from a socket peer within 60 seconds temporarily block more attempts. These are elapsed-time limits, independent of wall-clock adjustments. Ordinary requests prune expired sessions, and new login attempts prune stale failure records. At the safety ceilings (4096 active failure peers or 1024 active sessions), new admission is temporarily rejected rather than evicting active throttle records or valid sessions. Wait for the failure window to clear, or sign out of an existing session if the active session limit is reached. Behind a reverse proxy, clients may share a socket peer; forwarded IP headers are intentionally not trusted. Restart clears local sessions and throttles, as before. Marinara's separately paired bridge key is unaffected.
