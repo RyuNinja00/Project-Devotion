@@ -37,6 +37,7 @@ function userError(e) {
 }
 document.addEventListener("input", (e) => {
   if (e.target.form) e.target.form.classList.add("dirty");
+  if (e.target.id === "message") rememberDraft(e.target, true);
 });
 document.addEventListener("change", async (e) => {
   const el = e.target;
@@ -128,12 +129,32 @@ document.addEventListener("submit", async (e) => {
       return await refresh(true);
     }
     if (k === "send") {
-      const key = tid();
+      const box = f.querySelector("#message"),
+        key = box.dataset.thread,
+        store = drafts,
+        submitted = rememberDraft(box);
       await act("chat", sceneRequest(d.message), false);
-      drafts[key] = "";
-      f.reset();
-      render();
-      $("#message")?.focus();
+      if (!s || drafts !== store) return;
+      const visible = $("#message");
+      rememberDraft(visible);
+      // Clear only the version that was actually acknowledged. Form.reset()
+      // restores a textarea's old default, not necessarily an empty value.
+      if (draftRevision(key) === submitted && drafts[key] === d.message) {
+        drafts[key] = "";
+        if (visible?.dataset.thread === key) visible.value = "";
+      }
+      // Do not replace another page's form or a newly opened modal.
+      if (page === "Messages" && !modal.open) {
+        const focus = visible && document.activeElement === visible
+          ? [visible.dataset.thread, visible.selectionStart, visible.selectionEnd]
+          : null;
+        render();
+        const next = $("#message");
+        if (focus && next?.dataset.thread === focus[0]) {
+          next.focus({ preventScroll: true });
+          next.setSelectionRange(focus[1], focus[2]);
+        }
+      }
       return;
     }
     if (k === "person") {

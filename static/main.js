@@ -130,6 +130,23 @@ let s,
   anchor = "",
   showForm = "",
   drafts = {};
+// Per-store revision tokens distinguish even an edit back to the same text.
+// Replacing drafts on sign-out or restore also invalidates older completions.
+const draftRevisions = new WeakMap();
+function draftRevision(key) {
+  return draftRevisions.get(drafts)?.get(key);
+}
+function rememberDraft(box, edited = false) {
+  if (!box) return;
+  const key = box.dataset.thread;
+  if (edited || drafts[key] !== box.value || !draftRevision(key)) {
+    let versions = draftRevisions.get(drafts);
+    if (!versions) draftRevisions.set(drafts, (versions = new Map()));
+    versions.set(key, Symbol());
+  }
+  drafts[key] = box.value;
+  return draftRevision(key);
+}
 const navigation = [
   "Estate",
   "House life",
@@ -303,8 +320,7 @@ function go(to, id) {
 function render() {
   if (!s) return;
   if (!person(who)) who = people()[0].id;
-  const m = $("#message");
-  if (m) drafts[m.dataset.thread] = m.value;
+  rememberDraft($("#message"));
   const menu = navigation
     .map(
       (key, j) =>

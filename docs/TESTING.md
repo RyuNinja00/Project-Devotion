@@ -171,3 +171,10 @@ Verified 2026-12-26 (Pacific) on Linux/Python 3.12.16: all 193 Python tests pass
 ## HTTP request lifecycle follow-up
 
 `python3 -m unittest discover -s tests -p test_http_lifecycle.py -v` starts a real disposable loopback HTTP server. Six regressions failed on the previous branch: truncated valid JSON (local mutation and bridge read), conflicting body framing, slow body expiry, and blocked writes on unchanged polling and a bridge conflict. The fixed suite also verifies a normal body spanning multiple reads and the original size ceilings. Blocking response writes are event-gated in a test double while another authenticated loopback request commits a checkpoint and health remains available. No external services, credentials, real device or live installation are used. A request that has already committed may have its response lost; never infer rollback solely from a transport failure.
+
+
+## Composer draft follow-up
+
+Run `node --test tests/composer.mjs` (Node 24) to execute the actual main/page/event scripts against a minimal DOM contract fixture: form reset restores textarea default text, render replaces the composer, and fetch resolves only when the test releases the response. Three baseline failures reproduced, and all six fixed checks pass: restored draft, late success with newer text and caret, cross-thread drafts and focus, lost response without retry, identical text re-edited, and replacement of the draft store. The fixture is not a browser.
+
+Run `python3 tests/composer_browser.py` with Playwright and Chromium for four real-browser/disposable SQLite checks; a gated fetch returns the real server response after its transaction commits. These cases are included in the full suite, but could not run in this cloud environment (system Chromium missing; Playwright download unavailable). Do not count them as passes or claim live-installation verification.
