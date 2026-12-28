@@ -117,6 +117,86 @@ class HttpLifecycle(unittest.TestCase):
         self.assertEqual(self.revision(), before)
         self.assertEqual(self.send("/health")[0], 200)
 
+    @contextlib.contextmanager
+    def open_post(self, path, headers, length):
+        with contextlib.closing(socket.create_connection(
+                ("127.0.0.1", self.server.server_port), timeout=2)) as sock:
+            head = f"POST {path} HTTP/1.1\r\nHost: localhost\r\n"
+            head += "".join(f"{k}: {v}\r\n" for k, v in headers.items())
+            head += f"Content-Length: {length}\r\n\r\n"
+            sock.sendall(head.encode())
+            yield sock
+
+    def test_unauthenticated_post_rejected_before_reading_body(self):
+        before = self.revision()
+        headers = {k: v for k, v in self.headers.items() if k != "Cookie"}
+        for cookie in ("", "devotion=invalid"):
+            request = {**headers, "Cookie": cookie}
+            with self.subTest(cookie=bool(cookie)), patch.object(app.Handler, "BODY_TIMEOUT", 0.15):
+                with self.open_post("/action", request, 12000000) as sock:
+                    response = http.client.HTTPResponse(sock)
+                    response.begin()
+                    self.assertEqual(response.status, 401)
+                    response.read()
+        self.assertEqual(self.revision(), before)
+
+    def test_invalid_bridge_bearer_rejected_before_reading_body(self):
+        before = self.revision()
+        for auth in ("", "Bearer " + "x" * 43):
+            with self.subTest(auth=bool(auth)), patch.object(app.Handler, "BODY_TIMEOUT", 0.15):
+                with self.open_post("/bridge", {**self.bridge_headers, "Authorization": auth}, 8192) as sock:
+                    response = http.client.HTTPResponse(sock)
+                    response.begin()
+                    self.assertEqual(response.status, 401)
+                    self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://fixture.invalid")
+                    response.read()
+        self.assertEqual(self.revision(), before)
+
+    def test_unauthenticated_complete_payload_never_enters_json_reader(self):
+        before = self.revision()
+        with patch.object(app.Handler, "read_body",
+                          side_effect=AssertionError("Unauthorized body reader invoked")) as read:
+            self.assertEqual(self.send("/action", {"action": "checkpoint", "name": "Unauthorized"},
+                {**self.headers, "Cookie": "devotion=invalid"})[0], 401)
+            self.assertEqual(self.send("/bridge", {"op": "read"},
+                {**self.bridge_headers, "Authorization": "Bearer invalid"})[0], 401)
+            read.assert_not_called()
+        self.assertEqual(self.revision(), before)
+
+    def revoke_during_body(self, path, headers, data, revoke):
+        reading = threading.Event()
+        original = app.Handler.read_body
+
+        def gated(handler, *args):
+            if handler.path == path:
+                reading.set()
+            return original(handler, *args)
+
+        body = json.dumps(data).encode()
+        with patch.object(app.Handler, "read_body", gated):
+            with self.open_post(path, headers, len(body)) as sock:
+                self.assertTrue(reading.wait(2))
+                revoke()
+                sock.sendall(body)
+                response = http.client.HTTPResponse(sock)
+                response.begin()
+                self.assertEqual(response.status, 401)
+                response.read()
+
+    def test_local_session_revoked_during_body_cannot_commit(self):
+        before = self.revision()
+        token = self.headers["Cookie"].split("=", 1)[1]
+        def revoke():
+            with app.AUTH_LOCK:
+                app.SESSIONS.pop(token)
+        self.revoke_during_body("/action", self.headers,
+            {"action": "checkpoint", "name": "Revoked fixture"}, revoke)
+        self.assertEqual(self.revision(), before)
+
+    def test_bridge_key_revoked_during_body_cannot_read(self):
+        self.revoke_during_body("/bridge", self.bridge_headers, {"op": "read"},
+            lambda: self.assertEqual(self.send("/bridge-key", {"op": "revoke"})[0], 200))
+
     def test_complete_multichunk_body_and_size_limits(self):
         before = self.revision()
         code, _, _ = self.send("/action", {"action": "checkpoint", "name": "Complete",

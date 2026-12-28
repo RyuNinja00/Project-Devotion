@@ -83,3 +83,17 @@ To recover, stop the app completely, keep the old database folder intact elsewhe
 ## Interrupted or slow HTTP requests
 
 POST requests use one explicit Content-Length (12 MB maximum for the local API, 8 KiB for the bridge), not transfer encoding. An incomplete or ambiguous request is rejected before action, and body reads stop after 25 seconds without progress or 120 seconds total. A body timeout returns 408. Proxies should forward a complete fixed-length body and allow enough time for legitimate uploads. If a response is lost after submission, refresh the state before repeating the action: a transaction may already have committed. Responses do not hold the estate database lock while writing to the client. These bounds are not a general public-internet DoS defense; connection threads and total header-read time are not capped here. Preserve the existing private network/HTTPS hosting setup.
+
+
+### Request admission and partial uploads
+
+Except for the login endpoint, a JSON POST with a missing or invalid
+session is rejected before the server waits for its declared body. The
+Marinara bridge likewise checks the allowed origin and bearer key before
+reading a command; the key is verified again within the command
+transaction. Admitted local sessions are checked again after body read.
+An interrupted or ambiguous write is not automatically retried. These
+checks limit unnecessary unauthorized body buffering, but do not make
+the private server resistant to all connection/header floods. Keep
+Devotion on a trusted private network or behind appropriate access
+controls.

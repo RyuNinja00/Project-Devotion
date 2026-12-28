@@ -421,11 +421,22 @@ class Handler(BaseHTTPRequestHandler):
             or self.headers.get_content_type() != "application/json"
         ):
             return self.send(405, {"error": "Use a JSON POST."})
+        # Reject unauthorized callers before waiting for or buffering their
+        # body. Release the database lock while the authorized body arrives,
+        # then verify the key again in the transaction that serves the command.
+        header = self.headers.get("Authorization", "")
+        admitted = None
+        if header.startswith("Bearer "):
+            with db() as c:
+                admitted = hybrid.authorize(c, header)
+        if not admitted:
+            self.close_connection = True
+            return self.send(401, {"error": "Pair again using a valid Estate key."})
         d = self.read_body(8192, "Invalid command length.")
         E.require(isinstance(d, dict), "Invalid command.")
         with db() as c:
-            estate = hybrid.authorize(c, self.headers.get("Authorization", ""))
-            if not estate:
+            estate = hybrid.authorize(c, header)
+            if not estate or estate != admitted:
                 status, reply = 401, {"error": "Pair again using a valid Estate key."}
             else:
                 s = load(c)
@@ -474,6 +485,7 @@ class Handler(BaseHTTPRequestHandler):
             )
         if not post and url == "/health":
             return self.send(200, {"version": VERSION})
+        token = self.session()
         if post:
             origin = self.headers.get("Origin", "")
             if (
@@ -482,11 +494,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     403, {"error": "Refresh Project Devotion using its own address."}
                 )
+            # Login is the only unauthenticated JSON endpoint. An invalid
+            # session must not consume a body buffer or hold a read deadline.
+            if url != "/login" and (not token or not session_valid(token)):
+                self.close_connection = True
+                return self.send(401, {"error": "Sign in to your estate."})
             d = self.read_body(12_000_000, "Upload a file under 8 MB.")
             E.require(isinstance(d, dict), "Expected an object.")
             if url == "/login":
                 return self.login(d)
-        token = self.session()
+        # A session can expire or be revoked while an authorized POST reads
+        # its fixed-length body. Do not rely on the earlier admission check.
         if not session_valid(token):
             return self.send(401, {"error": "Sign in to your estate."})
         if post and url == "/bridge-key":
