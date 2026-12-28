@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -47,7 +48,7 @@ class Composer(unittest.TestCase):
         self.p.goto(f"http://127.0.0.1:{self.server.server_port}")
         self.p.fill("[name=password]", app.ACCESS)
         self.p.locator("#login button").first.click()
-        self.p.wait_for_function("!!s")
+        self.wait("!!s")
         self.nav("Messages")
         self.thread("elena")
         self.p.evaluate("""() => {
@@ -69,6 +70,17 @@ class Composer(unittest.TestCase):
           };
         }""")
 
+    def wait(self, expression, timeout=4):
+        # Chromium may reject Playwright's injected string predicate eval under
+        # the application's real CSP. Poll via the same page.evaluate mechanism
+        # used by the other browser suites, retaining a bounded deadline.
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.p.evaluate(expression):
+                return
+            self.p.wait_for_timeout(40)
+        self.fail(f"Timed out waiting for {expression}")
+
     def nav(self, name):
         self.p.locator(f'nav [data-op="nav"][data-v="{name}"]').click()
 
@@ -82,11 +94,11 @@ class Composer(unittest.TestCase):
     def gated(self, text):
         self.p.evaluate("window.gateNext = true")
         self.send(text)
-        self.p.wait_for_function("typeof window.releaseChat === 'function'")
+        self.wait("typeof window.releaseChat === 'function'")
 
     def release(self, fail=False):
         self.p.evaluate("(fail) => window.releaseChat(fail)", fail)
-        self.p.wait_for_function("!busy && !window.releaseChat")
+        self.wait("!busy && !window.releaseChat")
 
     def count(self, thread, message):
         with app.db() as c:
@@ -99,7 +111,7 @@ class Composer(unittest.TestCase):
         self.nav("Messages")
         self.assertEqual(self.p.input_value("#message"), "Restored fixture draft")
         self.p.press("#message", "Enter")
-        self.p.wait_for_function("!busy && chatPosts.length === 1")
+        self.wait("!busy && chatPosts.length === 1")
         self.assertEqual(self.count("elena", "Restored fixture draft"), 1)
         self.assertEqual(self.p.input_value("#message"), "")
 
@@ -120,10 +132,12 @@ class Composer(unittest.TestCase):
         self.p.fill("#message", "Unsent origin")
         self.thread("jade")
         self.p.fill("#message", "Unsent destination")
-        self.p.locator("h3").first.click()
+        target = self.p.locator('.roster [data-op="chat"][data-v="jade"]')
+        target.focus()
+        self.assertEqual(self.p.evaluate("document.activeElement.dataset.v"), "jade")
         self.release()
         self.assertEqual(self.p.input_value("#message"), "Unsent destination")
-        self.assertNotEqual(self.p.evaluate("document.activeElement.id"), "message")
+        self.assertEqual(self.p.evaluate("document.activeElement.dataset.v"), "jade")
         self.thread("elena")
         self.assertEqual(self.p.input_value("#message"), "Unsent origin")
         self.assertEqual(self.count("elena", "Submitted fixture"), 1)
