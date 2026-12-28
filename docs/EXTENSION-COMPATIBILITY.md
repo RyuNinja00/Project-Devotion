@@ -146,3 +146,15 @@ Chroma server.44 hybrid runs, including updated artifact-selection and
 explicit-save assertions. All remaining browser suites passed too. This
 remains a simulated Marinara host with actual bundles, not a test against
 a deployed Marinara installation or live workers, providers or devices.
+
+
+### Portrait-scope follow-up re-verification
+
+[Run 52237907952](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52237907952)
+re-ran all nine isolated browser suite invocations successfully with the
+current portrait-scope runtime `6e0946c46323ca9f48efb4b57a4fadc537645be5`
+(verification commit `40f855335c1c9971bd4772adf907f0ef324b0961` differs only
+by the workflow). All four archive checksums matched again and both pinned
+pairs passed in separate simulated-host contexts. The companion remains
+3.0.0-prototype.6.3 with unchanged hash. This does not establish live
+worker, provider, device, deployed Marinara or Unraid compatibility.
