@@ -3,12 +3,11 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-display-revision candidate at `d4155b5a87d2559154d1ad1537d2d01ccefee5bd`.
+display-revision candidate at `ae7cfd826a53abd3f68297d5bda1047eeefab14c`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
-new stable release. The 225 Python and 48 JavaScript tests, synthetic
-simulations, ZIP parity and historical upgrades passed. Actual browser
-coexistence with the latest extension pairs remains pending.
+new stable release. The 225 Python and 50 JavaScript tests, synthetic
+simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510) passed all nine suite invocations, including both pinned external extension pairs. Live Marinara/Unraid integration has not been verified.
 
 ## 1. Before updating
 
@@ -42,7 +41,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=d4155b5a87d2559154d1ad1537d2d01ccefee5bd
+revision=ae7cfd826a53abd3f68297d5bda1047eeefab14c
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -83,6 +82,8 @@ chmod 600 "$save/.env"
 rollback_tag="project-devotion:rollback-$(date +%Y%m%d-%H%M%S)-${save##*.}"
 docker image tag "$image" "$rollback_tag"
 printf '%s\n' "$rollback_tag" > "$save/rollback-image.txt"
+printf '%s\n' "$image" > "$save/rollback-image-id.txt"
+printf '%s\n' "$owner" > "$save/rollback-user.txt"
 
 docker compose -p "$project" build devotion
 
@@ -142,13 +143,103 @@ Compose project name and data mount.
 
 If the procedure stops after the old container was stopped, check the output
 and do not try a fresh install. The original source, old image tag and verified
-private database backup remain available. For rollback, stop the newer
-container, restore the verified backup into a **separate** writable data
-directory as `estate.sqlite3`, copy the old configuration and point only the
-rollback configuration at the restored copy. Check the expected bind and
-owner, then start the old image with the same project name and port. Do not
-open an upgraded database in older code or overwrite the current save.
-See [backup and upgrade](../INSTALL.md#upgrade-with-your-estate-intact).
+private database backup remain available.
+
+### Roll back to the explicitly saved image (only if needed)
+
+Changing only the source folder or the data mount does **not** select the
+old image. The P6 builds share a Compose image tag; the update created a
+separate rollback tag. Use it explicitly, with the saved immutable image ID,
+the original .env, and a fresh restored database directory. The restored
+copy reflects the backup time, not changes made after upgrading. Preserve
+the current database for later recovery; do not overwrite it. Use the prior
+source folder and backup path printed by the update you want to reverse.
+If the backup predates this guide and lacks the image ID or numeric user,
+verify those independently before using these instructions.
+
+Edit the three path variables first. Run this only when you intend to
+restore the backup and have paused outstanding work. It validates the
+planned mount and image **before** stopping the current service.
+
+```bash
+(
+set -euo pipefail
+umask 077
+old=/mnt/user/appdata/devotion-p6
+save=/mnt/user/appdata/devotion-p6-backup.REPLACE_ME
+project=devotion-p6
+
+test -f "$old/compose.yaml"
+test -f "$save/.env"
+test -s "$save/estate.sqlite3"
+tag=$(cat "$save/rollback-image.txt")
+expected=$(cat "$save/rollback-image-id.txt")
+owner=$(cat "$save/rollback-user.txt")
+[[ "$tag" == project-devotion:rollback-* ]]
+[[ "$expected" =~ ^sha256:[0-9a-f]{64}$ ]]
+[[ "$owner" =~ ^[0-9]+:[0-9]+$ ]]
+test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$expected"
+
+rollback=$(mktemp -d /mnt/user/appdata/devotion-p6-restore.XXXXXX)
+restore="$rollback/data"
+mkdir -m 700 "$restore"
+cp "$save/estate.sqlite3" "$restore/estate.sqlite3"
+cmp "$save/estate.sqlite3" "$restore/estate.sqlite3"
+chown "$owner" "$restore" "$restore/estate.sqlite3"
+chmod 600 "$restore/estate.sqlite3"
+cp "$save/.env" "$rollback/.env"
+chmod 600 "$rollback/.env"
+test "$(grep -c '^DEVOTION_VOLUME=' "$rollback/.env")" = 1
+sed -i "s|^DEVOTION_VOLUME=.*|DEVOTION_VOLUME=$restore|" "$rollback/.env"
+
+# Avoid the shared build tag. The override selects the unique archived tag.
+export DEVOTION_ROLLBACK_IMAGE="$tag"
+cat > "$rollback/image.override.yaml" <<'YAML'
+services:
+  devotion:
+    image: "${DEVOTION_ROLLBACK_IMAGE:?Missing rollback tag}"
+    pull_policy: never
+YAML
+rollback_compose() {
+  docker compose -p "$project" --env-file "$rollback/.env" \
+    -f "$old/compose.yaml" -f "$rollback/image.override.yaml" "$@"
+}
+rollback_compose config --quiet
+rollback_compose config --format json |
+  jq -e --arg data "$restore" --arg owner "$owner" --arg image "$tag" '
+    .services.devotion as $s |
+    ($s.image == $image and $s.user == $owner and $s.pull_policy == "never") and
+    ($s.volumes | map(select(.target == "/data")) |
+      length == 1 and .[0].type == "bind" and
+      .[0].source == $data and (.[0].read_only != true))
+  ' >/dev/null
+
+# Verify the restored copy with the exact old image, no network, no writes.
+docker run --rm --pull never --network none --read-only --user "$owner" \
+  --volume "$restore:/data:ro" "$tag" python -c \
+  'import sqlite3,sys; c=sqlite3.connect("file:/data/estate.sqlite3?mode=ro", uri=True); result=c.execute("pragma integrity_check").fetchall(); c.close(); sys.exit("Database integrity check failed") if result!=[("ok",)] else print("Restored database verified")'
+
+# Stop only this Compose project's Devotion service, then recreate it.
+rollback_compose stop devotion
+rollback_compose up -d --no-deps --no-build --pull never --force-recreate devotion
+id=$(rollback_compose ps -q devotion)
+test -n "$id"
+test "$(docker inspect --format '{{.Image}}' "$id")" = "$expected"
+mount=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}}|{{.Source}}|{{.RW}}{{end}}{{end}}' "$id")
+test "$mount" = "bind|$restore|true"
+rollback_compose ps
+printf '\nRestored database: %s\nRollback configuration: %s\nOld image: %s\n' \
+ "$restore" "$rollback" "$tag"
+)
+```
+
+Open the original private URL after startup, confirm your household,
+checkpoint and clock state, and rotate the restored pairing key before
+using the companion. Keep the rollback configuration (both .env and image
+override) together for future Compose commands; starting from the old
+folder alone can choose the newer shared image tag. The current upgraded
+save and original backup remain intact. See [backup and upgrade](../INSTALL.md#upgrade-with-your-estate-intact)
+and [Docker Compose startup flags](https://docs.docker.com/reference/cli/docker/compose/up/).
 
 ## 3. Update the personal extension in Marinara
 
@@ -158,7 +249,7 @@ the exact fingerprint. The creator remains on the Devotion admin page.
 
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/d4155b5a87d2559154d1ad1537d2d01ccefee5bd/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/ae7cfd826a53abd3f68297d5bda1047eeefab14c/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;

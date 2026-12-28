@@ -1,6 +1,6 @@
 # Prototype 6 cumulative candidate · merge readiness
 
-Current runtime: `d4155b5a87d2559154d1ad1537d2d01ccefee5bd` on `dev/p6-display-revision`.
+Current runtime: `ae7cfd826a53abd3f68297d5bda1047eeefab14c` on `dev/p6-display-revision`.
 This is a reviewable candidate, not a deployed release.
 
 - Original Prototype 4 baseline is pinned at `0c6a3b7a9c4fae545265d6c0b97a3269ea73572e`;
@@ -8,18 +8,31 @@ This is a reviewable candidate, not a deployed release.
   so a fast-forward is possible if main has not advanced.
 - Original Prototype 6 comparison remains at
   `9fbba66b28fe655a0c3751983f2bcbad23181262`.
-- Full standard test suite: 225 Python tests, 48 JS fixtures, companion
+- Full standard test suite: 225 Python tests, 50 JS fixtures, companion
   ZIP/source parity, two 14-day simulations and P3/P4/P5 upgrade, restart and
   rollback checks. Candidate source tree verified exactly after publication.
 - Existing Handy Adaptive / Chroma Likeness branch tips were unchanged.
   See [pinned package compatibility](EXTENSION-COMPATIBILITY.md).
-- **Not yet verified:** actual Chromium browser suites on this candidate,
-  current external panel pairs on the simulated host, real Marinara 2.5.3
-  coexistence and the live Unraid upgrade. Do not present synthetic tests
-  as live browser/device/provider evidence.
+- **Actual browser verification passed** in
+  [isolated runner 52236809510](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510)
+  (verification-only commit `166fe10edc11a70293c982a9471661555aa2f634`:
+  exact runtime tree plus the isolated workflow). Playwright 1.62.0,
+  Chromium 151.0.7922.34. Nine suite invocations passed: all four composer
+  cases (including same-resident keyboard focus), general desktop/mobile,
+  house, life/creator, decision, legacy companion, Devotion-only hybrid,
+  and separate pinned main and candidate extension pair hybrid runs. All
+  four upstream ZIP hashes matched. The container had outbound networking
+  disabled during tests, no credentials, and disposable loopback state.
+- **Not yet verified:** actual deployed Marinara 2.5.3 coexistence and live
+  Unraid upgrade/rollback. The simulated host and real bundled panels are
+  verified, not the deployed host, external workers, providers or devices.
 - [Unraid update](UNRAID-UPDATE.md) pins the tested runtime, checks the
   real mount and backup, validates updated assets in the container, and
-  installs the matching companion revision 6.3. [Fresh install](../INSTALL.md)
+  installs the matching companion revision 6.3. The rollback procedure also
+  records and checks the old immutable image ID, uses a separate restored
+  writable bind with an explicit saved-image override and prohibits build/pull.
+  Six disposable shell-mock rollback scenarios passed; no live Docker
+  restore was rehearsed. [Fresh install](../INSTALL.md)
   points at the cumulative branch.
 - Before any merge into main, recheck owner commits, test and review the
   exact final candidate, and obtain explicit authorization. Do not make a

@@ -128,5 +128,21 @@ candidate branch tips above remained unchanged. Companion version
 ```
 
 An updated companion requires its normal exact-fingerprint approval.
-Browser coexistence remains pending; the new revision check is tested
-with neutral JavaScript contracts, not a live Marinara host.
+The new revision check is tested with neutral JavaScript contracts. A later
+isolated Chromium run also verified actual bundled panel coexistence in
+the simulated host; see the result below.
+
+
+## Final isolated browser verification
+
+[Run 52236809510](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510)
+on December 27 Pacific passed on the exact cumulative runtime
+`ae7cfd826a53abd3f68297d5bda1047eeefab14c` (verification-only commit
+`166fe10edc11a70293c982a9471661555aa2f634` adds the workflow, not runtime changes).
+Playwright 1.62.0, Chromium 151.0.7922.34. All four pinned ZIPs matched the
+SHA-256 values above. Separate fresh contexts and no-egress containers
+passed Devotion-only, Handy 0.24.1 + Chroma server.40, and Handy 0.26.0 +
+Chroma server.44 hybrid runs, including updated artifact-selection and
+explicit-save assertions. All remaining browser suites passed too. This
+remains a simulated Marinara host with actual bundles, not a test against
+a deployed Marinara installation or live workers, providers or devices.
