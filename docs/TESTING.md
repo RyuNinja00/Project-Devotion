@@ -281,3 +281,20 @@ The expanded Unraid update and rollback commands passed shell parsing and
 disposable mock scenarios (seven update checks, six rollback checks); the
 rollback explicitly selects and verifies the archived immutable image and
 separate restored bind. These are not actual host Docker restore results.
+
+
+## Solo portrait import scope follow-up
+
+`node --test tests/portrait_upload.mjs` executes the actual Studio upload
+submit handler with a gated local image decode, gated read and response.
+Before changing it, a closed import switched to another resident and then
+sent the file to that resident. Seven checks now cover cancelling before
+the request, explicit confirmation, preserved destination, late receipt
+and ambiguous response, and sign-out. The life browser suite additionally
+gates actual local decode and a committed loopback upload receipt, switches
+residents and checks both disposable galleries and modal state. No real
+photo generation, paid provider, hardware, or personal file was used.
+
+Current candidate's 225 Python and 57 JS checks, two simulations,
+companion ZIP parity and three historical upgrade/restart/rollback checks
+passed. Exact-runtime Chromium rerun pending.

@@ -194,6 +194,72 @@ def exercise():
             wait("page==='Studio' && P().name==='Ada' && P().refs.length===1 && P().photos[0].id===P().refs[0]")
             assert p.get_by_text("♥ Primary", exact=True).count() >= 1
             assert not p.evaluate("s.jobs.some(j=>j.kind==='photo' && ['Working','Queued'].includes(j.status))")
+            # Delay the browser's local decode, close the form and switch to
+            # another resident. The original selection must never be sent to
+            # the new resident when image decoding completes.
+            ada = p.evaluate("P().id")
+            with app.db() as c:
+                state = app.load(c)
+                counts = {i: len(state["people"][i]["photos"]) for i in (ada, "vivian")}
+            button("upload")
+            p.set_input_files("#upload [name=file]", {
+                "name": "neutral-portrait.png", "mimeType": "image/png", "buffer": PNG,
+            })
+            p.check("#upload [name=confirmed]")
+            p.evaluate("""() => {
+              window.heldPortraitForm = document.querySelector("#upload");
+              const original = HTMLImageElement.prototype.decode;
+              HTMLImageElement.prototype.decode = function() {
+                if (!this.src.startsWith("blob:")) return original.call(this);
+                HTMLImageElement.prototype.decode = original;
+                return new Promise(resolve => window.releasePortraitDecode = resolve)
+                  .then(() => original.call(this));
+              };
+            }""")
+            p.click("#upload button[type=submit]")
+            wait("heldPortraitForm.inert && typeof releasePortraitDecode==='function'")
+            button("close")
+            button("pick", "vivian")
+            p.evaluate("window.releasePortraitDecode()")
+            wait("!heldPortraitForm.inert")
+            assert p.evaluate("P().id==='vivian' && !modal.open")
+            with app.db() as c:
+                state = app.load(c)
+                assert {i: len(state["people"][i]["photos"]) for i in counts} == counts
+            # A request that was already committed stays with its original
+            # resident; its late response must not reopen a different gallery.
+            button("pick", ada)
+            button("upload")
+            p.set_input_files("#upload [name=file]", {
+                "name": "second-neutral.png", "mimeType": "image/png", "buffer": PNG,
+            })
+            p.check("#upload [name=confirmed]")
+            p.evaluate("""() => {
+              window.heldPortraitForm = document.querySelector("#upload");
+              const original = window.fetch;
+              window.fetch = async (url, opts) => {
+                const result = await original(url, opts);
+                if (url === "/action" && opts?.body &&
+                    JSON.parse(opts.body).action === "upload") {
+                  window.fetch = original;
+                  await new Promise(resolve => window.releasePortraitUpload = resolve);
+                }
+                return result;
+              };
+            }""")
+            p.click("#upload button[type=submit]")
+            wait("heldPortraitForm.inert && typeof releasePortraitUpload==='function'")
+            # The busy guard is held until the response returns; close and
+            # pick without the button helper that waits for !busy.
+            p.click("dialog [data-op=close]")
+            p.locator('.pick [data-op="pick"][data-v="vivian"]').click()
+            p.evaluate("window.releasePortraitUpload()")
+            wait("!heldPortraitForm.inert && !busy")
+            assert p.evaluate("P().id==='vivian' && !modal.open")
+            with app.db() as c:
+                state = app.load(c)
+                assert len(state["people"]["vivian"]["photos"]) == counts["vivian"]
+                assert len(state["people"][ada]["photos"]) == counts[ada] + 1
             assert not errors, errors
             print(
                 "PASS • browser away and return, requests, 320/390/1400px, drafter, shelf, move-in, edit, copy, reset and checkpoint"

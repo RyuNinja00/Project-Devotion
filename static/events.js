@@ -70,6 +70,39 @@ async function submitResident(f, submitted, setup) {
     f.inert = false;
   }
 }
+async function submitPortrait(f, d) {
+  const resident = f.dataset.resident, epoch = sessionEpoch;
+  const current = () => sessionEpoch === epoch && modal.open &&
+    $("#upload") === f && who === resident;
+  if (!resident || !current()) return;
+  if (d.confirmed !== true)
+    throw Error("Confirm permission to use the selected portrait.");
+  f.inert = true;
+  let sent = false;
+  try {
+    const data = await readPortrait(d.file);
+    // The user may close the upload or change resident while decoding.
+    // Never infer the destination from the current page after an await.
+    if (!current()) return;
+    sent = true;
+    const id = await act("upload", {
+      id: resident, confirmed: true, label: d.file.name.slice(0, 100), data,
+    }, false);
+    if (!current()) {
+      if (sessionEpoch === epoch && s)
+        toast("Portrait imported. Open the original resident’s Gallery to review it.");
+      return;
+    }
+    render();
+    photo(id);
+  } catch (error) {
+    if (current()) throw error;
+    if (sent && sessionEpoch === epoch && s)
+      toast("Portrait import not confirmed. Check the original resident’s Gallery before retrying.");
+  } finally {
+    f.inert = false;
+  }
+}
 function userError(e) {
   if (e instanceof StaleResponse) return;
   if (modal.open) {
@@ -238,26 +271,7 @@ document.addEventListener("submit", async (e) => {
       go("Academy", who);
       return;
     }
-    if (k === "upload") {
-      if (!d.file?.size || d.file.size > 8388608)
-        throw Error("Choose an image up to 8 MB.");
-      const img = new Image();
-      const src = URL.createObjectURL(d.file);
-      try {
-        img.src = src;
-        await img.decode();
-      } finally {
-        URL.revokeObjectURL(src);
-      }
-      const id = await act("upload", {
-        id: who,
-        label: d.file.name.slice(0, 100),
-        confirmed: d.confirmed,
-        data: await asData(d.file),
-      });
-      photo(id);
-      return;
-    }
+    if (k === "upload") return await submitPortrait(f, d);
     if (k === "camera") {
       await act("render", { ...d, id: who });
       studioTab = "Queue";
@@ -484,7 +498,7 @@ document.addEventListener("click", async (e) => {
     if (op === "upload") {
       openBox(
         "Import for " + h(P().name),
-        `<form id="upload">${input("Solo PNG, JPEG or WebP · up to 8 MB", "file", "", "file", 'accept="image/png,image/jpeg,image/webp" required')}${check("This image depicts a fictional adult aged 21 or older, and I have permission to use it.", "confirmed")}${submit("Import portrait")}</form>`,
+        `<form id="upload" data-resident="${h(who)}">${input("Solo PNG, JPEG or WebP · up to 8 MB", "file", "", "file", 'accept="image/png,image/jpeg,image/webp" required')}${check("This image depicts a fictional adult aged 21 or older, and I have permission to use it.", "confirmed")}${submit("Import portrait")}</form>`,
       );
       return;
     }
