@@ -188,3 +188,30 @@ reviewed package pairs, not a claim of a fully verified live installation.
 If you independently update Chroma, keep its client and worker matched and
 follow its own upgrade guide. Do not install the development packages merely
 because Devotion was updated. Preserve and back up their own data separately.
+
+
+## 5. Final working-installation checklist
+
+- **Devotion Docker:** healthy and reachable at the existing private URL; the
+  correct data volume, password, UID/GID and browser origin are retained and
+  the source/asset hashes match. If installing for the first time rather than
+  updating, follow [the Unraid install guide](PROTOTYPE-6.md).
+- **Marinara:** the matching Devotion companion is enabled and paired with
+  the precise server root address. If pairing fails, follow
+  [origin and reverse-proxy configuration](PROTOTYPE-6.md#recovery-and-limitations);
+  do not weaken access controls. Verify that any independently installed
+  extension panels still open.
+- **AI is optional.** For AI-written character drafts, configure a
+  conversation route in [Model Lab](../INSTALL.md#connect-the-first-model).
+  The local creator, draft shelf and manual profile editing work offline.
+  For optional first portraits from an image engine, use the
+  [Studio setup](MODELS.md#studio-and-provider-decisions); portrait upload
+  and explicit primary selection require no model service. Devotion uses its
+  own configured routes, not automatically copied Marinara credentials.
+- **Character creation:** [workshop guide](HOUSE-LIFE.md#choose-the-starting-portrait).
+  Check manual/AI drafting as applicable, initial portrait choice and the
+  resident gallery. No provider request is required to verify basic startup.
+- **Separate extensions:** preserve their own data and update only as needed,
+  following their own installation procedures. Devotion does not require
+  replacing either Handy Adaptive or Chroma Likeness to run, and a Chroma
+  worker/client pair must remain matched when it is separately updated.

@@ -17,12 +17,12 @@ Choose **one** way to run the estate. Windows is the simplest first trial. A ser
 
 ## Get the files
 
-**ZIP download.** Select **Code → Download ZIP** on the [development branch](https://github.com/RyuNinja00/Project-Devotion/tree/dev/prototype-6) or use the [Prototype 6 ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/prototype-6.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
+**ZIP download.** Select **Code → Download ZIP** on the [current development branch](https://github.com/RyuNinja00/Project-Devotion/tree/dev/p6-character-creator) or use the [current P6 candidate ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-character-creator.zip). Extract the entire folder. You can rename it. Keep `static`, `app.py` and the other files together. The smaller ZIP under `static` is only for Marinara.
 
 **Git checkout.** If Git is available and you plan to update regularly, run these commands in the parent directory where you want the project.
 
 ```sh
-git clone --branch dev/prototype-6 https://github.com/RyuNinja00/Project-Devotion.git Project-Devotion-P6
+git clone --branch dev/p6-character-creator https://github.com/RyuNinja00/Project-Devotion.git Project-Devotion-P6
 cd Project-Devotion-P6
 ```
 
