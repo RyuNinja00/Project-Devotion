@@ -3,10 +3,10 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-review-lifecycle candidate at `906f93f204c926513b6ecb7e80acf7702b1fcb2b`.
+character-creator candidate at `e23c9a57e3466c935532da509ab64cf99bf40474`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.2**. This is a development candidate, not a
-new stable release. The 219 Python and 31 JavaScript tests, synthetic
+new stable release. The 225 Python and 40 JavaScript tests, synthetic
 simulations, ZIP parity and historical upgrades passed. Actual browser
 coexistence with the latest extension pairs remains pending.
 
@@ -18,8 +18,9 @@ coexistence with the latest extension pairs remains pending.
 - This example is for the default documented Unraid bind-mount installation:
   source `/mnt/user/appdata/devotion-p6`, data
   `/mnt/user/appdata/devotion-p6-data`, Compose project `devotion-p6`.
-  Change these three variables only if your **existing** installation actually
-  uses different values. Do not create a new empty data directory.
+  If you already used the previous update guide, set `old` to the last printed
+  **Updated source** directory. Change the project and data values only if your
+  existing installation actually uses different values. Do not create a new empty data directory.
 - Requires Git, Docker Compose v2, jq and standard Unraid shell tools. If a
   command fails, stop and investigate; do not run `down -v`.
   Keep the original source, backup, and old image until the upgrade is verified.
@@ -41,7 +42,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=906f93f204c926513b6ecb7e80acf7702b1fcb2b
+revision=e23c9a57e3466c935532da509ab64cf99bf40474
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -59,7 +60,7 @@ owner=$(docker inspect --format '{{.Config.User}}' "$id")
 image=$(docker inspect --format '{{.Image}}' "$id")
 
 new=$(mktemp -d /mnt/user/appdata/devotion-p6-update.XXXXXX)
-git clone --branch dev/p6-review-lifecycle https://github.com/RyuNinja00/Project-Devotion.git "$new"
+git clone --branch dev/p6-character-creator https://github.com/RyuNinja00/Project-Devotion.git "$new"
 git -C "$new" checkout --detach "$revision"
 cp "$old/.env" "$new/.env"
 chmod 600 "$new/.env"
@@ -119,6 +120,14 @@ test "$sha" = 7036cbf22478bedede0a0553ad48629d39d388c9a1f75c57fda7f675b44f8eb1
 running=$(docker compose -p "$project" exec -T devotion python -c \
   'import hashlib; print(hashlib.sha256(open("/app/static/Devotion-Marinara.zip","rb").read()).hexdigest())')
 test "$running" = "$sha"
+# The companion ZIP is unchanged in this candidate; verify the updated
+# server and character creator assets actually reached the container too.
+for file in engine.py static/workshop.js static/events.js static/pages.js; do
+  expected=$(sha256sum "$file" | cut -d' ' -f1)
+  actual=$(docker compose -p "$project" exec -T devotion python -c \
+    'import hashlib,sys; print(hashlib.sha256(open("/app/"+sys.argv[1],"rb").read()).hexdigest())' "$file")
+  test "$actual" = "$expected"
+done
 docker compose -p "$project" ps
 printf '\nUpdated source: %s\nBackup: %s\nRollback image: %s\nCompanion SHA256: %s\n' \
   "$new" "$save" "$rollback_tag" "$running"
@@ -128,8 +137,8 @@ printf '\nUpdated source: %s\nBackup: %s\nRollback image: %s\nCompanion SHA256: 
 Open your existing Devotion URL and add `/health` to check access from your
 browser. Sign in at the root with your existing password. Confirm residents,
 saved memories, checkpoints and clock state. The health version is unchanged
-across P6 candidates, so the matching companion SHA-256 is the additional
-build check. Record the **Updated source** directory: use it for future
+across P6 candidates, so the procedure also checks the companion and updated character-creator
+server/client asset hashes inside the running container. Record the **Updated source** directory: use it for future
 `docker compose -p devotion-p6 ps`, logs and upgrades; keep the original
 Compose project name and data mount.
 
@@ -145,9 +154,13 @@ See [backup and upgrade](../INSTALL.md#upgrade-with-your-estate-intact).
 
 ## 3. Update the personal extension in Marinara
 
+If you already have companion **3.0.0-prototype.6.2**, no reinstall is needed
+for the character-creator update; its ZIP is byte-identical. Otherwise follow
+these steps. The new creator runs on the Devotion admin page.
+
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/906f93f204c926513b6ecb7e80acf7702b1fcb2b/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/e23c9a57e3466c935532da509ab64cf99bf40474/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;

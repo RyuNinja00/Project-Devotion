@@ -129,7 +129,7 @@ You can use RedPill, NanoGPT or a compatible local server. The estate does not i
 
 ## Upgrade with your estate intact
 
-For the cumulative P6 review-lifecycle candidate, see the [copy/paste Unraid Docker and Marinara extension update guide](docs/UNRAID-UPDATE.md).
+For the cumulative P6 character-creator candidate, see the [copy/paste Unraid Docker and Marinara extension update guide](docs/UNRAID-UPDATE.md).
 
 Only one server should use a given estate database. Before switching versions, let outstanding jobs finish, stop live playback, set the clock to manual and turn off any automatic model calls. That prevents surprises when testing a copy.
 
