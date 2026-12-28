@@ -3,11 +3,11 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-display-revision candidate at `ae7cfd826a53abd3f68297d5bda1047eeefab14c`.
+portrait-scope candidate at `6e0946c46323ca9f48efb4b57a4fadc537645be5`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
-new stable release. The 225 Python and 50 JavaScript tests, synthetic
-simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510) passed all nine suite invocations, including both pinned external extension pairs. Live Marinara/Unraid integration has not been verified.
+new stable release. The 225 Python and 57 JavaScript tests, synthetic
+simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52237907952) passed all nine suite invocations, including both pinned external extension pairs. Live Marinara/Unraid integration has not been verified.
 
 ## 1. Before updating
 
@@ -41,7 +41,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=ae7cfd826a53abd3f68297d5bda1047eeefab14c
+revision=6e0946c46323ca9f48efb4b57a4fadc537645be5
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -59,7 +59,7 @@ owner=$(docker inspect --format '{{.Config.User}}' "$id")
 image=$(docker inspect --format '{{.Image}}' "$id")
 
 new=$(mktemp -d /mnt/user/appdata/devotion-p6-update.XXXXXX)
-git clone --branch dev/p6-display-revision https://github.com/RyuNinja00/Project-Devotion.git "$new"
+git clone --branch dev/p6-portrait-scope https://github.com/RyuNinja00/Project-Devotion.git "$new"
 git -C "$new" checkout --detach "$revision"
 cp "$old/.env" "$new/.env"
 chmod 600 "$new/.env"
@@ -243,13 +243,13 @@ and [Docker Compose startup flags](https://docs.docker.com/reference/cli/docker/
 
 ## 3. Update the personal extension in Marinara
 
-This candidate changes the companion too. Replace a prior 3.0.0-prototype.6.2
+The cumulative update includes a newer companion. Replace a prior 3.0.0-prototype.6.2
 (or earlier) package with **3.0.0-prototype.6.3**; if already on 6.3, verify
 the exact fingerprint. The creator remains on the Devotion admin page.
 
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/ae7cfd826a53abd3f68297d5bda1047eeefab14c/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/6e0946c46323ca9f48efb4b57a4fadc537645be5/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;

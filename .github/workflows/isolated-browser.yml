@@ -24,11 +24,15 @@ jobs:
           curl --fail --location --retry 2 --max-time 90 --proto '=https' -o handy-candidate.zip https://raw.githubusercontent.com/RyuNinja00/handy-adaptive/63678f4713bec1fe0e260690fb1971c56084876a/dist/handy-adaptive-marinara.zip
           curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-main.zip https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/5ad82d2c2bd4bef17ee142a1686cef4f85c71c3a/releases/Chroma-Likeness-Marinara-4.5.1-server.40.zip
           curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-candidate.zip https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/2d50056bbe8d6a32149b8456031b48df0fa7e9f8/releases/Chroma-Likeness-Marinara-4.5.1-server.44.zip
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-server45.zip https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/5d2d773ada636c09e066f0c031a672fc2f6f25a0/releases/Chroma-Likeness-Marinara-4.5.1-server.45.zip
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-worker-0171.tar.gz https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/5d2d773ada636c09e066f0c031a672fc2f6f25a0/releases/chroma-native-worker-0.17.1.tar.gz
           sha256sum -c - <<'HASHES'
           331c152550da18ea325bf9d14dbc24ddd42e7e1cdf16424cfc7f04af5dde47af  handy-main.zip
           aeafdae78582d968af422b41411e059c63a91caa0ea5b6ed5984879607d82c93  handy-candidate.zip
           c9157f79098858b9a570729096845686ec7c347fef73c94770596cccc038d511  chroma-main.zip
           ff69cd64a51bbc9b4f241e56c2848f54c008b4d1cd43d5c1ae42e810502dfcca  chroma-candidate.zip
+          d62e796cfb40dde76a9912ebdebff854aee106562d7579176ab7f6357c506556  chroma-server45.zip
+          dacc02176d54a63a73ddd1c6a88d256db6b6978c1ec49b745659464a7525c47e  chroma-worker-0171.tar.gz
           HASHES
           # These staged paths contain only public, hash-verified source/assets.
           # The isolated container has no DAC override capability; make these
@@ -60,6 +64,11 @@ jobs:
           for pair in main candidate; do
             echo "==== pinned ${pair} pair ===="
             if ! run_fixture -e "HANDY_ZIP=/zips/handy-${pair}.zip" -e "CHROMA_ZIP=/zips/chroma-${pair}.zip" \
+              devotion-browser-fixture:1.62.0 python tests/hybrid_browser.py; then failed=1; fi
+          done
+          for handy in main candidate; do
+            echo "==== Chroma main server.45 with Handy ${handy} ===="
+            if ! run_fixture -e "HANDY_ZIP=/zips/handy-${handy}.zip" -e "CHROMA_ZIP=/zips/chroma-server45.zip" \
               devotion-browser-fixture:1.62.0 python tests/hybrid_browser.py; then failed=1; fi
           done
           exit "$failed"

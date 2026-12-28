@@ -297,4 +297,14 @@ photo generation, paid provider, hardware, or personal file was used.
 
 Current candidate's 225 Python and 57 JS checks, two simulations,
 companion ZIP parity and three historical upgrade/restart/rollback checks
-passed. Exact-runtime Chromium rerun pending.
+passed. Exact-runtime Chromium [run 52237907952](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52237907952), job 161540408489, passed all nine suite invocations (runtime `6e0946c46323ca9f48efb4b57a4fadc537645be5`, verification-only commit `40f855335c1c9971bd4772adf907f0ef324b0961` differs only by workflow). The added life-browser cases passed with real Chromium 151.0.7922.34 / Playwright 1.62.0; both pinned Handy/Chroma pair tests also passed. No network egress during test execution and no deployed services.
+
+
+## Chroma server.45 metadata compatibility
+
+Added neutral .45 native and client video-gallery receipt shapes to the
+actual review contract and hybrid-browser fixture. Existing runtime
+passes the new assertions; no code or companion bundle change. Archive
+parity and exact hashes are documented in the compatibility record.
+225 Python and 58 JS checks and existing simulations, bundle and upgrade
+checks passed; exact candidate's updated package pair browser checks pending.

@@ -4,7 +4,7 @@
 
 Run Blackthorn House, a household where four residents follow their own routines, form relationships, practice skills and ask for your attention. You set the household rules, give lessons and decide what earns approval. Optional AI turns let residents use remembered details, past corrections and ambitions to choose their next actions, propose exercises or work on personal projects.
 
-**[Download current P6 candidate](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-display-revision.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md) · [Merge readiness](docs/MERGE-READINESS.md)**
+**[Download current P6 candidate](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-portrait-scope.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md) · [Merge readiness](docs/MERGE-READINESS.md)**
 
 ## Start with Marinara Engine on Unraid
 
