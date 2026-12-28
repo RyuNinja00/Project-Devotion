@@ -147,20 +147,44 @@ function visible(row) {
   try {
     const extra =
       typeof row.extra === "string" ? JSON.parse(row.extra) : row.extra;
+    if (extra != null && (typeof extra !== "object" || Array.isArray(extra)))
+      return false;
+    const attachments = extra?.attachments;
+    if (attachments != null && (!Array.isArray(attachments) ||
+        attachments.some(a => !a || typeof a !== "object" || Array.isArray(a))))
+      return false;
+    // Match the upstream shared media marker boundary. Newer workers may
+    // retain the job ID only on individual image/video attachments.
     return !(
       row.hidden ||
       row.isHidden ||
       row.isSystem ||
       row.hiddenFromAI ||
+      row.hiddenFromAICharacterIds?.length ||
       extra?.hidden ||
       extra?.hiddenFromAI ||
       extra?.hiddenFromAICharacterIds?.length ||
       extra?.chromaLikeness ||
-      extra?.likenessLocked
+      extra?.chromaServerJob ||
+      extra?.likenessLocked ||
+      attachments?.some(a => a.chromaServerJob || a.chromaLikeness || a.likenessLocked)
     );
   } catch {
     return false;
   }
+}
+function reviewableReply(list, id) {
+  return list
+    .filter(r => r && r.role === "assistant" && visible(r) &&
+      (!r.chatId || r.chatId === id) && typeof r.content === "string")
+    .sort((a, b) =>
+      String(a.createdAt || "").localeCompare(String(b.createdAt || "")),
+    )
+    .map(r => clean(r.content
+      .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
+      .replace(/<[^>]*>/g, "")))
+    .filter(Boolean)
+    .at(-1)?.slice(0, 800) || "";
 }
 function rows(x) {
   const a = Array.isArray(x) ? x : x?.items || x?.data;
@@ -299,23 +323,9 @@ root.addEventListener("click", async (e) => {
         );
         assertChat(id);
         if (!paired || id !== chat) throw Error("Chat disconnected.");
-        const last = list
-          .filter(
-            (r) =>
-              r.role === "assistant" &&
-              visible(r) &&
-              (!r.chatId || r.chatId === id) &&
-              typeof r.content === "string",
-          )
-          .sort((a, b) =>
-            String(a.createdAt || "").localeCompare(String(b.createdAt || "")),
-          )
-          .at(-1);
-        if (!last) throw Error("No visible reply found. Type a note instead.");
-        el("note").value = last.content
-          .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
-          .replace(/<[^>]*>/g, "")
-          .slice(0, 800);
+        const text = reviewableReply(list, id);
+        if (!text) throw Error("No visible reply found. Type a note instead.");
+        el("note").value = text;
         msg(
           "Review the excerpt before sending. Only this text will be shared.",
         );
@@ -683,24 +693,9 @@ async function readTrackers(id) {
 async function readReply(id) {
   const list = rows(await api(id, "/chats/" + enc(id) + "/messages?limit=20"));
   assertChat(id);
-  const reply = list
-    .filter(
-      (r) =>
-        r.role === "assistant" &&
-        visible(r) &&
-        (!r.chatId || r.chatId === id) &&
-        typeof r.content === "string",
-    )
-    .sort((a, b) =>
-      String(a.createdAt || "").localeCompare(String(b.createdAt || "")),
-    )
-    .at(-1);
-  if (!reply) throw Error("No visible reply in the last 20 messages.");
-  return clean(
-    reply.content
-      .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
-      .replace(/<[^>]*>/g, ""),
-  ).slice(0, 800);
+  const text = reviewableReply(list, id);
+  if (!text) throw Error("No visible reply in the last 20 messages.");
+  return text;
 }
 function backgroundChoice(item) {
   if (

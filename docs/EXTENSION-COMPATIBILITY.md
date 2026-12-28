@@ -1,0 +1,77 @@
+# Extension compatibility · December 27, 2026
+
+The Devotion companion is an independent Marinara personal extension. Its
+local/bridge API and protocol 6 stay unchanged. In hybrid mode, the original
+Handy Adaptive and Chroma Likeness packages own their configuration, state,
+media, and services; the Devotion companion does not embed, fork, replace, or
+operate them. Keep the client and any corresponding worker on matching versions.
+Do not copy provider keys, trainer data, private chat history, media libraries
+or device settings between these applications.
+
+## Branch and package review
+
+The previous integrated browser fixture used Handy 0.24.0 and Chroma
+4.5.1-server.40. The following newer repository snapshots were inspected
+read-only for package and generic metadata compatibility.
+
+| Project | Exact branch/commit reviewed | Manifest or worker version | Result |
+| --- | --- | --- | --- |
+| [Handy Adaptive](https://github.com/RyuNinja00/handy-adaptive/tree/df6a2639a8736f5ead270b76ef59f0936d606838) | main · df6a263 | 0.24.1 | Package/source parity and manifest passed. Calibration fix lives in its original extension, not the Devotion bridge. |
+| [Handy Adaptive candidate](https://github.com/RyuNinja00/handy-adaptive/tree/63678f4713bec1fe0e260690fb1971c56084876a) | dev/trainer-learning-026 · 63678f4 | 0.26.0 | Package/source parity and manifest passed. Trainer candidate remains separate; no import, migration or behavior changes in Devotion. |
+| [Chroma Likeness](https://github.com/RyuNinja00/chroma-likeness/tree/5ad82d2c2bd4bef17ee142a1686cef4f85c71c3a) | main · 5ad82d2 | 4.5.1-server.40 / worker 0.13.2 | Package/source parity and manifest passed. |
+| [Chroma Likeness candidate](https://github.com/RyuNinja00/chroma-likeness/tree/2d50056bbe8d6a32149b8456031b48df0fa7e9f8) | feature/picture-test and server-side · 2d50056 | 4.5.1-server.44 / worker 0.17.0 | Package/source parity and manifest passed. New provider negotiation and media lifecycle features remain in the independently installed worker/client. |
+
+Reviewed ZIP SHA-256 values:
+
+- Handy 0.24.1: `331c152550da18ea325bf9d14dbc24ddd42e7e1cdf16424cfc7f04af5dde47af`
+- Handy 0.26.0 candidate: `aeafdae78582d968af422b41411e059c63a91caa0ea5b6ed5984879607d82c93`
+- Chroma server.40: `c9157f79098858b9a570729096845686ec7c347fef73c94770596cccc038d511`
+- Chroma server.44 candidate: `ff69cd64a51bbc9b4f241e56c2848f54c008b4d1cd43d5c1ae42e810502dfcca`
+
+No browser or live-server integration is established merely by checking a
+manifest. The cloud runner still lacks Chromium and Docker. The original
+2.5.3 host test and the newer package pair tests still need to be run with
+a genuine browser before a release is considered verified.
+
+## Generic compatibility change in Devotion
+
+Both newer Handy branches recognize Chroma media by the historical
+`chromaLikeness` flag, message-level `chromaServerJob`, or per-attachment
+`chromaServerJob`. The newer Chroma worker supplies attachment-level job
+metadata for both image and video artifacts. Devotion previously excluded only
+two historical message-level flags. It now excludes the newer markers too,
+fails closed on malformed attachment metadata and hidden reply scope, and
+skips empty or markup-only replies when selecting a reviewable text excerpt.
+A normal assistant text reply with an independent Handy status marker is not
+automatically discarded. The existing user review, chat identity checks,
+maximum 800-character excerpt, and explicit save step are preserved. No media,
+credentials, device commands or generation functionality are copied or invoked.
+
+Both the original companion path and the in-page Estate panel share the same
+text-excerpt selection. The rebuilt Devotion ZIP is version
+`3.0.0-prototype.6.1` (server remains `3.0.0-prototype.6`, protocol 6).
+Its SHA-256 is:
+
+```
+dbceab5574fdf7a6fb82935b1a565833e5d8d074fbe3591fbed8a55482592c89
+```
+
+An updated extension package requires its normal exact-fingerprint approval.
+No live installation was changed.
+
+## Repeatable offline package check
+
+From Devotion's root, supply trusted, already-downloaded packages:
+
+```sh
+python3 tools/check_extension_packages.py \
+  --handy /path/to/handy-adaptive-marinara.zip \
+  --chroma /path/to/Chroma-Likeness-Marinara-4.5.1-server.44.zip
+node --test tests/extension_contract.mjs
+```
+
+The preflight checks the expected names, package format, manifest version,
+client runtime, declared capability and archive assets, and reports each ZIP's
+SHA-256. It neither extracts nor executes extension code. A passing preflight
+does not certify live compatibility. For the separate controlled browser test,
+see [the test guide](TESTING.md#prototype-6).

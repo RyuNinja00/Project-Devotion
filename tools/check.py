@@ -59,7 +59,8 @@ def main():
             for source in sorted((ROOT / "static").glob("*.js")):
                 run(node, "--check", str(source.relative_to(ROOT)))
             run(node, "tests/plans.mjs")
-            run(node, "--test", "tests/composer.mjs", "tests/session_sequence.mjs")
+            run(node, "--test", "tests/composer.mjs", "tests/session_sequence.mjs",
+                "tests/extension_contract.mjs")
             for suite in (
                 "composer_browser",
                 "browser",

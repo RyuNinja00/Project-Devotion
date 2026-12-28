@@ -8,7 +8,7 @@ Open Marinara Engine as usual. **Estate** sits beside the Home browser tabs. Cli
 
 ## 1. Prepare the two services
 
-Keep your existing Marinara container, database, extensions, chat cards and provider settings. Use the same Marinara browser address as before. Leave any Chroma worker on its matching release. This project adds a separate **devotion** Compose service and one personal extension. It does not replace your Marinara image or patch its source.
+Keep your existing Marinara container, database, extensions, chat cards and provider settings. See the [extension compatibility record](EXTENSION-COMPATIBILITY.md) for the current checked package versions and separate browser verification status. Use the same Marinara browser address as before. Leave any Chroma worker on its matching release. This project adds a separate **devotion** Compose service and one personal extension. It does not replace your Marinara image or patch its source.
 
 1. From the computer where you normally chat, record the **origin** of Marinara. For example, a page at `https://mari.example.net/home` has the origin `https://mari.example.net`. A LAN address such as `http://192.168.1.20:7860` includes its nondefault port. Use the actual address bar, not Marinara’s decorative internal address.
 2. If upgrading, follow [back up and upgrade](../INSTALL.md#upgrade-with-your-estate-intact). For the first P6 trial use a copy of your estate with a separate data directory. Switch the old estate to Manual first. Avoid running two services on one database or letting both copies run paid jobs.

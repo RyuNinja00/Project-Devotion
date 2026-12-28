@@ -183,3 +183,8 @@ Run `python3 tests/composer_browser.py` with Playwright and Chromium for four re
 ## Frontend session sequencing follow-up
 
 Run `node --test tests/session_sequence.mjs tests/composer.mjs`. The sequencing fixture loads the actual main and event scripts with gated fetch/body promises. Seven baseline failures were reproduced: late old 401, old success after sign-out, old mutation overwriting new session, reverse forced poll order, old busy guard blocking a new session, overlap dropping the remaining busy guard, and delayed response decoding after sign-out. Ten fixed tests additionally verify current-session 401 behavior, same-session network failure without retry and suppression of late stale transport errors. The overlap test only exercises the pre-existing allowance for a stop action using a neutral fetch double; no physical control, provider or external service is invoked. This does not validate HTTP cookie ordering, cancel real network work, or substitute for a Chromium run.
+
+
+## Extension compatibility follow-up
+
+See [the compatibility record](EXTENSION-COMPATIBILITY.md) for exact upstream versions and source commits. The ZIP manifest check passed against both Handy releases and both Chroma client/worker pairs; archive members matched their checked-out package sources. Seven neutral JavaScript checks use the actual companion functions and synthetic message metadata: four failed on the previous branch, and all seven passed after aligning the review boundary. Four Python package preflight tests cover names/capabilities, missing/outside assets, multiple manifests and version/hash output. The new Devotion companion ZIP matches its source. This is not a Chromium coexistence test; the actual browser and Unraid installation remain unverified.

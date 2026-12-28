@@ -3,7 +3,7 @@
   "version": 1,
   "config": {
     "name": "Devotion",
-    "version": "3.0.0-prototype.6",
+    "version": "3.0.0-prototype.6.1",
     "description": "Estate tab and chat tools for Project Devotion on Unraid. Full page access for navigation, roleplay, chat lorebooks, trackers and backgrounds.",
     "runtime": "client",
     "capabilities": ["full_page_access"],
