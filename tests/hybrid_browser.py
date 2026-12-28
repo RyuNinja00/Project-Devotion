@@ -3,17 +3,19 @@ Optional local extension ZIPs run in the same browser with no external network.
 """
 
 import os
+import json
 import sys
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from companion import serve
+from tools.check_extension_packages import paired_packages
 
 import app
 
@@ -82,7 +84,7 @@ def add(page, name, path):
     page.evaluate(INJECT, [name, files["extension.js"]])
 
 
-def exercise():
+def exercise(packages):
     app.init()
     server = app.Server(("127.0.0.1", 0), app.Handler)
     estate = serve(server)
@@ -142,6 +144,15 @@ def exercise():
             id="other", name="Elsewhere", mode="roleplay", metadata={}, characterIds=[]
         )
         characters = []
+        generated_only = False
+        media_rows = [
+            dict(role="assistant", content="Legacy artifact", createdAt="0002",
+                 extra={"chromaLikeness": True}),
+            dict(role="assistant", content="Message artifact", createdAt="0003",
+                 extra={"chromaServerJob": "fixture-job"}),
+            dict(role="assistant", content="Attachment artifact", createdAt="0004",
+                 extra={"attachments": [{"type":"image", "chromaServerJob":"fixture-job"}]}),
+        ]
 
         def route(r):
             req = r.request
@@ -198,18 +209,11 @@ def exercise():
                         )
                     )
                 if path.endswith("/messages"):
-                    return out(
-                        [
-                            dict(
-                                role="assistant", content="<think>secret</think>Roses."
-                            ),
-                            dict(
-                                role="assistant",
-                                content="private",
-                                extra={"chromaLikeness": True},
-                            ),
-                        ]
-                    )
+                    return out(media_rows if generated_only else [
+                        dict(role="assistant", content="<think>secret</think>Roses.",
+                             createdAt="0001", chatId=cid),
+                        *media_rows,
+                    ])
                 return out(chats[cid])
             if path == "/api/lorebooks":
                 if req.method == "POST":
@@ -231,7 +235,7 @@ def exercise():
         page.route("**/*", route)
         page.goto(ME)
         page.bring_to_front()
-        optional = bool(os.getenv("HANDY_ZIP") and os.getenv("CHROMA_ZIP"))
+        optional = bool(packages)
         if optional:
             for name in ("handy", "chroma"):
                 add(page, name, os.environ[name.upper() + "_ZIP"])
@@ -327,6 +331,8 @@ def exercise():
         expect("Background saved")
         assert metadata["background"] is None and page.evaluate("window.photo") is None
         panels()
+        with app.db() as c:
+            original_memories = app.load(c)["people"]["vivian"]["memories"]
         click("facts")
         expect("Review the draft")
         assert "Conservatory" in tool("note").input_value()
@@ -334,6 +340,8 @@ def exercise():
         page.wait_for_function(
             "document.querySelector('[data-field=note]').value==='Roses.'"
         )
+        with app.db() as c:
+            assert app.load(c)["people"]["vivian"]["memories"] == original_memories
         tool("note").fill("I approved the roses.")
         click("memory")
         expect("Saved to Vivian")
@@ -343,6 +351,13 @@ def exercise():
                 s["people"]["vivian"]["memories"][0]["text"] == "I approved the roses."
             )
             assert s["speed"] == 6
+        generated_only = True
+        click("reply")
+        expect("No visible reply")
+        assert tool("note").input_value() == ""
+        with app.db() as c:
+            assert app.load(c)["people"]["vivian"]["memories"] == s["people"]["vivian"]["memories"]
+        generated_only = False
         click("auto")
         expect("Scene saved")
         tool("note").fill("Do not transfer")
@@ -402,10 +417,16 @@ def exercise():
 
 
 if __name__ == "__main__":
+    try:
+        packages = paired_packages(os.environ)
+    except (OSError, ValueError, TypeError, AttributeError, BadZipFile) as error:
+        raise SystemExit(f"Package preflight failed: {error}") from error
+    print("Paired extension fixture: " + json.dumps(packages) if packages
+          else "Devotion-only fixture (no external panels)", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         app.DATA = Path(tmp)
         with ThreadingHTTPServer(("127.0.0.1", 0), Site) as site:
             ME = serve(site)
             os.environ["DEVOTION_MARINARA_ORIGIN"] = ME
-            exercise()
+            exercise(packages)
             site.shutdown()

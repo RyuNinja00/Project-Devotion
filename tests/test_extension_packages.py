@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from tools.check_extension_packages import inspect
+from tools.check_extension_packages import inspect, paired_packages
 
 
 class PackagePreflight(unittest.TestCase):
@@ -46,3 +46,18 @@ class PackagePreflight(unittest.TestCase):
             archive.writestr("Other/manifest.json", "{}")
         with self.assertRaises(ValueError):
             inspect(path, "Handy Adaptive")
+
+    def test_partial_configuration_fails_closed(self):
+        for env in ({"HANDY_ZIP": "missing"}, {"CHROMA_ZIP": "missing"}):
+            with self.subTest(env=env), self.assertRaisesRegex(ValueError, "Set both"):
+                paired_packages(env)
+        self.assertEqual(paired_packages({}), [])
+
+    def test_full_pair_validates_both_archives(self):
+        handy = self.package()
+        chroma = self.package(name="Chroma Likeness", version="4.5.1-server.44")
+        result = paired_packages({"HANDY_ZIP": str(handy), "CHROMA_ZIP": str(chroma)})
+        self.assertEqual([row["version"] for row in result], ["0.24.1", "4.5.1-server.44"])
+        self.assertNotEqual(result[0]["sha256"], result[1]["sha256"])
+        with self.assertRaises(ValueError):
+            paired_packages({"HANDY_ZIP": str(handy), "CHROMA_ZIP": str(handy)})

@@ -75,3 +75,40 @@ client runtime, declared capability and archive assets, and reports each ZIP's
 SHA-256. It neither extracts nor executes extension code. A passing preflight
 does not certify live compatibility. For the separate controlled browser test,
 see [the test guide](TESTING.md#prototype-6).
+
+
+## Review lifecycle and paired test coverage
+
+Follow-up on December 27 (Pacific): the four pinned upstream branch tips
+above remain unchanged. Review draft changes in the Devotion companion
+are now versioned, and the panel, estate, connection, current chat and
+binding identity are checked around delayed reads and before saving.
+Four baseline failures were reproduced with the actual handler in a
+neutral JavaScript VM fixture. Eight checks cover delayed excerpt/tracker
+reads, a connection replacement, observed chat reset, remount, edits
+during the initial chat check, successful explicit save, and preserving
+a newer edit even when it returns to the same text. An acknowledged save
+clears the exact unchanged draft; an ambiguous response is never replayed.
+
+The companion package is now `3.0.0-prototype.6.2`, SHA-256
+`7036cbf22478bedede0a0553ad48629d39d388c9a1f75c57fda7f675b44f8eb1`.
+The server and protocol remain unchanged. The earlier hash above describes
+the previous compatibility candidate.
+
+The paired browser fixture now fails before startup when just one ZIP
+is supplied, prints both validated versions and hashes (or explicitly
+labels the Devotion-only mode), and has mock rows for legacy,
+message-only and attachment-only job metadata. It asserts no memory is
+written before explicit save, and an artifact-only response produces no
+excerpt. The package selection validation has two disposable Python
+regression tests; the single-ZIP command was also verified to fail.
+Run the pinned main pair and candidate pair separately using fresh
+browser contexts and the hashes above. These browser assertions have
+**not yet been executed**: the cloud runner's Chromium wrapper exists
+but its browser executable is missing. No actual Marinara host or
+upstream worker was exercised in this follow-up.
+
+```sh
+node --test tests/review_sequence.mjs tests/extension_contract.mjs
+python3 -m unittest discover -s tests -p test_extension_packages.py
+```

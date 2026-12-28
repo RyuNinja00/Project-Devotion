@@ -93,7 +93,7 @@ The historical database test imports the actual pinned trees. It checks an activ
 - The optional test loaded the unmodified Handy Adaptive 0.24.0 package from `dev/trainer-context-024` and Chroma Likeness 4.5.1-server.40 from `main`. It opened and closed Likeness and used Playwright’s trial click to check STOP was reachable on Home and during RP. Handy stayed paused. No command was sent to hardware. The [preview](images/estate-tab.jpg) is from that fixture.
 - The [2.5.3 integration guide](PROTOTYPE-6.md) covers installation, pairing and a manual acceptance run. A full deployed Marinara instance, its actual React lifecycle, network proxy and certificates, Docker on Unraid, scheduled model activity, external worker, live generation and device operation remain unverified. Compose YAML and service settings were inspected. No other repository is bundled or modified.
 
-To repeat with local copies of the two packages, install the browser test prerequisites above, then run the following from the project root. Use trusted unmodified ZIPs. Omit both variables for the default isolated test.
+To repeat with local copies of the two packages, install the browser test prerequisites above, then run the following from the project root. Use trusted unmodified ZIPs. Omit both variables for the explicitly labeled isolated test. Supplying only one is an error. A paired run prints both validated versions and ZIP SHA-256 hashes before opening the browser; compare these with the pinned [compatibility record](EXTENSION-COMPATIBILITY.md). Run main and candidate pairs separately.
 
 ```sh
 HANDY_ZIP=/path/to/handy-adaptive-marinara.zip \
@@ -188,3 +188,21 @@ Run `node --test tests/session_sequence.mjs tests/composer.mjs`. The sequencing 
 ## Extension compatibility follow-up
 
 See [the compatibility record](EXTENSION-COMPATIBILITY.md) for exact upstream versions and source commits. The ZIP manifest check passed against both Handy releases and both Chroma client/worker pairs; archive members matched their checked-out package sources. Seven neutral JavaScript checks use the actual companion functions and synthetic message metadata: four failed on the previous branch, and all seven passed after aligning the review boundary. Four Python package preflight tests cover names/capabilities, missing/outside assets, multiple manifests and version/hash output. The new Devotion companion ZIP matches its source. This is not a Chromium coexistence test; the actual browser and Unraid installation remain unverified.
+
+
+## Companion review lifecycle follow-up
+
+`node --test tests/review_sequence.mjs tests/extension_contract.mjs` runs actual
+companion code slices with gated neutral read/save fixtures. Four draft
+lifecycle failures were reproduced before the fix, and eight sequencing
+checks now pass. The package preflight tests cover partial and complete
+pair configuration. The expanded hybrid browser test includes both forms
+of the new shared media job marker, an artifact-only response, and the
+explicit save boundary. Chromium itself was unavailable for this pass;
+the fixture assertions are included but not claimed as browser-tested.
+
+Verified follow-up: 219 Python tests, 31 JavaScript tests (composer,
+session sequencing, extension contract and review sequencing), companion
+ZIP/source parity, both 14-day synthetic simulations and three historical
+upgrade/restart/rollback checks passed. No real services, hardware, or
+live estate were used.

@@ -391,6 +391,11 @@ let note = "",
   backgrounds = [],
   partial = null,
   autoError = "";
+let noteRevision = 0, panelEpoch = 0;
+function setNote(text) {
+  note = text;
+  noteRevision++;
+}
 const escapeText = (x) =>
   String(x ?? "").replace(
     /[&<>"']/g,
@@ -417,7 +422,7 @@ function notify6(t) {
   if (status) status.textContent = t;
 }
 function resetTools() {
-  note = "";
+  setNote("");
   launch.title = "";
   backgroundIndex = 0;
   backgrounds = [];
@@ -898,7 +903,20 @@ function paint() {
 }
 
 async function handleChat(cmd, id) {
+  const review = ["facts", "reply", "memory"].includes(cmd);
+  const captured = review ? {
+    target: conn, estate: world?.estate, link: binding(id),
+    epoch: panelEpoch, revision: noteRevision, text: note,
+  } : null;
+  const sameDraft = () => !closed && active() === id && where === id &&
+    conn === captured.target && world?.estate === captured.estate &&
+    binding(id) === captured.link && noteRevision === captured.revision;
+  const requireDraft = () => {
+    if (!sameDraft() || panelEpoch !== captured.epoch || !panel.isConnected)
+      throw Error("Review changed. No new changes made.");
+  };
   const data = await getChat(id);
+  if (review) requireDraft();
   const link = binding(id);
   if (cmd === "link") {
     const r = pick(field6("resident")?.value);
@@ -1057,15 +1075,23 @@ async function handleChat(cmd, id) {
   if (cmd === "facts" || cmd === "reply") {
     if (note && !confirm("Replace the current draft?")) return;
     const text = await (cmd === "facts" ? readTrackers(id) : readReply(id));
-    assertChat(id);
-    note = text;
+    requireDraft();
+    setNote(text);
     return "Review the draft before saving.";
   }
   if (cmd === "memory") {
-    const text = note.trim();
+    requireDraft();
+    const text = captured.text.trim();
     if (!text) throw Error("Write a memory first.");
     await request6("memory", { id: r.id, text });
-    if (active() === id) note = "";
+    // The POST may already have committed. Never replay it or erase a newer edit.
+    if (sameDraft()) {
+      setNote("");
+      // A reopened panel can display the exact submitted draft; acknowledge
+      // it in place rather than repainting the destination view.
+      const input = field6("note");
+      if (input && input.value === captured.text) input.value = "";
+    }
     return "Saved to " + r.name + "’s memories.";
   }
 }
@@ -1152,7 +1178,7 @@ async function command6(b) {
 panel.addEventListener("input", (e) => {
   if (e.target === field6("background"))
     backgroundIndex = e.target.selectedIndex;
-  if (e.target === field6("note")) note = e.target.value;
+  if (e.target === field6("note")) setNote(e.target.value);
 });
 panel.addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-p6]");
@@ -1164,14 +1190,16 @@ panel.addEventListener("click", async (e) => {
   }
   busy6 = true;
   b.disabled = true;
-  const started = where;
+  const started = where, view = panelEpoch;
+  const review = ["facts", "reply", "memory"].includes(b.dataset.p6);
+  const sameView = () => started === where && (!review || view === panelEpoch);
   notify6("");
   try {
     const info = await command6(b);
-    if (started === where && info) notify6(info);
-    if (!closed) paint();
+    if (sameView() && info) notify6(info);
+    if (!closed && (!review || sameView())) paint();
   } catch (error) {
-    if (started === where)
+    if (sameView())
       notify6(error.message || "Could not complete the request.");
   } finally {
     b.disabled = false;
@@ -1180,6 +1208,7 @@ panel.addEventListener("click", async (e) => {
 });
 const tabSelector = '[data-component="HomeBrowserHub.TabList"][role="tablist"]';
 function closePanel(focus = false) {
+  panelEpoch++;
   const previous = mount;
   if (mount) {
     mount.content.removeAttribute("data-devotion-hidden");

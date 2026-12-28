@@ -44,6 +44,16 @@ def inspect(path, expected):
                 "runtime": cfg["runtime"], "capabilities": cfg["capabilities"]}
 
 
+def paired_packages(env):
+    """Validate both or neither before opening a fixture server/browser."""
+    handy, chroma = env.get("HANDY_ZIP"), env.get("CHROMA_ZIP")
+    if bool(handy) != bool(chroma):
+        raise ValueError("Set both HANDY_ZIP and CHROMA_ZIP, or neither for Devotion-only.")
+    if not handy:
+        return []
+    return [inspect(handy, "Handy Adaptive"), inspect(chroma, "Chroma Likeness")]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--handy", type=Path, required=True)

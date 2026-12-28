@@ -60,7 +60,7 @@ def main():
                 run(node, "--check", str(source.relative_to(ROOT)))
             run(node, "tests/plans.mjs")
             run(node, "--test", "tests/composer.mjs", "tests/session_sequence.mjs",
-                "tests/extension_contract.mjs")
+                "tests/extension_contract.mjs", "tests/review_sequence.mjs")
             for suite in (
                 "composer_browser",
                 "browser",
