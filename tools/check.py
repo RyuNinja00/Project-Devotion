@@ -61,7 +61,7 @@ def main():
             run(node, "tests/plans.mjs")
             run(node, "--test", "tests/composer.mjs", "tests/session_sequence.mjs",
                 "tests/extension_contract.mjs", "tests/review_sequence.mjs",
-                "tests/workshop_arrival.mjs")
+                "tests/workshop_arrival.mjs", "tests/display_revision.mjs")
             for suite in (
                 "composer_browser",
                 "browser",

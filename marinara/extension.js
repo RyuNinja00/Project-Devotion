@@ -1329,13 +1329,16 @@ async function refresh6() {
   try {
     await request6();
     if (closed || active() !== id) return;
-    if (world.revision !== old || stale) {
+    if (world.revision !== old || stale || paintedRevision !== world.revision) {
+      const deferred = "The estate changed. Refresh to review the latest scene.";
       if (
         !panel.contains(document.activeElement) ||
         panel === document.activeElement
-      )
+      ) {
+        if (toast6 === deferred) toast6 = "";
         paint();
-      else notify6("The estate changed. Refresh to review the latest scene.");
+      } else if (world.revision !== old || stale)
+        notify6(deferred);
     }
     if (binding(id)?.auto && !autoError) {
       try {

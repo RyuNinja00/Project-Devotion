@@ -187,6 +187,7 @@ function currentSession(epoch) {
 }
 function nextSession() {
   sessionEpoch++;
+  lastRev = -1;
   activeActions = 0;
   busy = false;
 }
@@ -265,12 +266,17 @@ async function refresh(force = false) {
     oldPage = page;
   const result = await send("/state");
   currentSession(epoch);
-  if (result.unchanged || (s && result.state.revision < s.revision)) return;
-  if (!force && page === "Handy" && !result.state.paused && !s?.paused) return;
+  // A mutation may have installed state without repainting (for example,
+  // because its form was closed while the POST completed). An unchanged poll
+  // confirms that cached state; it does not certify that the DOM reflects it.
+  const next = result.unchanged ? s : result.state;
+  if (!next || (s && next.revision < s.revision)) return;
+  if (result.unchanged && next.revision === lastRev) return;
+  if (!force && page === "Handy" && !next.paused && !s?.paused) return;
   if (!force && (!s || s.revision !== old || oldPage !== page || busy)) return;
   if (
     !force &&
-    (result.state.revision === old ||
+    (next.revision === lastRev ||
       modal.open ||
       (page !== "Messages" &&
         (document.querySelector("main form.dirty") ||
@@ -295,7 +301,7 @@ async function refresh(force = false) {
         (j) => j.kind === "author" && ["Working", "Queued"].includes(j.status),
       )
       .map((j) => j.id) || [];
-  s = result.state;
+  s = next;
   render();
   if (!force && !s.paused && page !== "Handy") {
     const arrived = openLetters().filter(
@@ -402,6 +408,7 @@ function render() {
   mountHandy();
   if (page === "Model Lab") loadLab();
   document.title = page + " · Project Devotion";
+  lastRev = s.revision;
 }
 function timeline(e) {
   const face = e.who.length ? avatar(person(e.who[0]), 34) : I("spark");

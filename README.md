@@ -1,10 +1,10 @@
 # Project Devotion
 
-**3.0 · Prototype 6 character-creator candidate** · Development branch · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
+**3.0 · Prototype 6 cumulative candidate** · Development branch · Single-player estate simulation for fictional adults · Python 3.11+ · Windows, Linux, macOS or Docker
 
 Run Blackthorn House, a household where four residents follow their own routines, form relationships, practice skills and ask for your attention. You set the household rules, give lessons and decide what earns approval. Optional AI turns let residents use remembered details, past corrections and ambitions to choose their next actions, propose exercises or work on personal projects.
 
-**[Download current P6 character-creator candidate](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-character-creator.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
+**[Download current P6 candidate](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-character-creator.zip)** · **[Install](INSTALL.md)** · **[Learn the app](docs/USER-GUIDE.md)** · **[Continue development](HANDOFF.md)**
 
 ## Start with Marinara Engine on Unraid
 
@@ -20,7 +20,7 @@ Keep Marinara as the main interface and use **Home → Estate** to run the house
 
 ## Standalone estate
 
-**Included from [Prototype 5](docs/PROTOTYPE-5.md)** · Residents can negotiate plans, remember how a meeting went and seek your advice afterward. Start with **House life → Invitations** offline. Use **Play through** to give the estate model a limited number of consecutive turns while the browser is closed. Test with a copy of your save. The [main branch](https://github.com/RyuNinja00/Project-Devotion/tree/main) retains Prototype 4.
+**Included from [Prototype 5](docs/PROTOTYPE-5.md)** · Residents can negotiate plans, remember how a meeting went and seek your advice afterward. Start with **House life → Invitations** offline. Use **Play through** to give the estate model a limited number of consecutive turns while the browser is closed. Test with a copy of your save. The [original Prototype 4 comparison](https://github.com/RyuNinja00/Project-Devotion/tree/0c6a3b7a9c4fae545265d6c0b97a3269ea73572e) remains available at its pinned commit.
 
 ![The first evening at Blackthorn House with the four starter residents](docs/images/estate.jpg)
 

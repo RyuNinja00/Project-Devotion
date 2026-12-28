@@ -112,3 +112,21 @@ upstream worker was exercised in this follow-up.
 node --test tests/review_sequence.mjs tests/extension_contract.mjs
 python3 -m unittest discover -s tests -p test_extension_packages.py
 ```
+
+
+## Deferred display revision follow-up
+
+On the cumulative display revision candidate, the companion now retries
+painting a newer cached revision after focus leaves the panel. An unchanged
+poll no longer strands the old view; the advisory is cleared when the
+display catches up. The separately installed Handy and Chroma main and
+candidate branch tips above remained unchanged. Companion version
+`3.0.0-prototype.6.3`, server and protocol remain P6/6. New ZIP SHA-256:
+
+```
+4ade21cf9dafd02e9fe0dbd5c74e3229bec7a90d462b72f2c7783ddcf4cd199e
+```
+
+An updated companion requires its normal exact-fingerprint approval.
+Browser coexistence remains pending; the new revision check is tested
+with neutral JavaScript contracts, not a live Marinara host.

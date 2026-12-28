@@ -229,3 +229,18 @@ Verified on this cumulative candidate: 225 Python tests, 40 JavaScript
 fixtures, both 14-day synthetic simulations, companion ZIP parity and
 P3/P4/P5 upgrade/restart/rollback checks passed. Browser verification remains
 pending; no live provider, hardware or Unraid deployment was used.
+
+
+## Deferred display revision follow-up
+
+`node --test tests/display_revision.mjs` uses actual standalone refresh
+and companion poll functions with gated neutral responses. Five defects
+were reproduced: four stale-view cases after an acknowledged update and
+unchanged response, and a companion stale view after leaving a focused
+field. Eight checks pass, including dirty forms, modal protection,
+navigation/busy, existing live-view repaint policy, a stale poll and
+no repeated advisory. No new network, provider, or device behavior.
+
+Verified on this cumulative candidate: 225 Python and 48 JS checks,
+both synthetic simulations, companion ZIP/source parity, and P3/P4/P5
+upgrade/restart/rollback checks passed. Real browser verification pending.
