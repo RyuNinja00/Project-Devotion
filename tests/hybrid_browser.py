@@ -152,6 +152,19 @@ def exercise(packages):
                  extra={"chromaServerJob": "fixture-job"}),
             dict(role="assistant", content="Attachment artifact", createdAt="0004",
                  extra={"attachments": [{"type":"image", "chromaServerJob":"fixture-job"}]}),
+            dict(role="assistant", content="Native video receipt", createdAt="0005",
+                 extra={"attachments": [{
+                     "type": "video", "videoId": "fixture-video", "filename": "fixture.mp4",
+                     "url": "/api/characters/fixture/gallery/videos/file/fixture.mp4",
+                     "name": "Character video", "durationSeconds": 5,
+                     "chromaServerJob": "fixture-job",
+                 }]}),
+            dict(role="assistant", content="Client video receipt", createdAt="0006",
+                 extra={"chromaLikeness": True, "attachments": [{
+                     "type": "video", "videoId": "fixture-video", "filename": "fixture.webm",
+                     "url": "/api/characters/fixture/gallery/videos/file/fixture.webm",
+                     "name": "Character video", "durationSeconds": 5,
+                 }]}),
         ]
 
         def route(r):

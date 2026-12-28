@@ -76,3 +76,22 @@ test("legacy and current paths share the bounded plain-text excerpt", async () =
   assert.equal(f.review(), "A".repeat(800));
   assert.equal(await f.read(), f.review());
 });
+
+test("server.45 native video gallery metadata remains outside the text-review boundary", async () => {
+  // The new server/client uses a character video ID and filename rather than
+  // an image galleryId. Neither delivery path changes the Chroma markers.
+  const video = {
+    type: "video", videoId: "neutral-video", filename: "fixture.mp4",
+    url: "/api/characters/fixture/gallery/videos/file/fixture.mp4",
+    name: "Character video", durationSeconds: 5,
+  };
+  const native = { ...video, chromaServerJob: "fixture-job" };
+  for (const extra of [
+    { chromaLikeness: true, chromaServerJob: "fixture-job", attachments: [native] },
+    { attachments: [native] }, // per-attachment marker remains sufficient
+    JSON.stringify({ chromaLikeness: true, attachments: [video] }), // client delivery
+  ]) {
+    const f = fixture([ordinary, reply("Neutral media receipt", extra, 9)]);
+    assert.equal(await f.read(), ordinary.content);
+  }
+});
