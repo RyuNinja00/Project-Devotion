@@ -124,6 +124,8 @@ let s,
   thread = "",
   studioTab = "Camera",
   busy = false,
+  activeActions = 0,
+  sessionEpoch = 0,
   notifyTimer,
   lastRev = -1,
   logType = "All",
@@ -179,7 +181,17 @@ function openBox(title, content) {
 function brand() {
   return `<div class="brand"><img alt="" src="/static/crest.svg"><div><small>PROJECT</small><strong>Devotion</strong></div></div>`;
 }
+class StaleResponse extends Error {}
+function currentSession(epoch) {
+  if (epoch !== sessionEpoch) throw new StaleResponse("Session changed.");
+}
+function nextSession() {
+  sessionEpoch++;
+  activeActions = 0;
+  busy = false;
+}
 function login() {
+  nextSession();
   leaveHandy(true);
   clearLab();
   scenePicks = {};
@@ -190,45 +202,70 @@ function login() {
   app.innerHTML = `<main class="landing"><form id="login" class="login">${brand()}<h1>Welcome home</h1>${notes("A private estate for fictional adults. Sign in to continue.")}${input("Estate password", "password", "", "password", 'required autocomplete="current-password"')}${submit("Enter the estate " + I("right"))}${tiny("Local launch · See the password in the server window.")}</form></main>`;
 }
 async function send(url, data) {
-  let reply = await fetch(
-    url,
-    data
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Devotion": "1" },
-          body: JSON.stringify(data),
-        }
-      : {
-          cache: "no-store",
-          headers: { "X-Revision": String(s?.revision ?? -1) },
-        },
-  );
+  const epoch = sessionEpoch;
+  let reply;
+  try {
+    reply = await fetch(
+      url,
+      data
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Devotion": "1" },
+            body: JSON.stringify(data),
+          }
+        : {
+            cache: "no-store",
+            headers: { "X-Revision": String(s?.revision ?? -1) },
+          },
+    );
+  } catch (e) {
+    currentSession(epoch);
+    throw e;
+  }
+  currentSession(epoch);
   if (reply.status === 401) {
     login();
     throw Error("Sign in to continue.");
   }
-  let out = await reply.json();
+  let out;
+  try {
+    out = await reply.json();
+  } catch (e) {
+    currentSession(epoch);
+    throw e;
+  }
+  currentSession(epoch);
   if (!reply.ok) throw Error(out.error || "Request failed");
+  if (url === "/login") nextSession();
   return out;
 }
 async function act(action, d = {}, paint = true) {
   if (busy && action !== "stop")
     throw Error("Still saving. Please try again in a moment.");
+  const epoch = sessionEpoch;
+  activeActions++;
   busy = true;
   try {
     let res = await send("/action", { ...d, action });
+    currentSession(epoch);
     if (s && res.state.revision >= s.revision) s = res.state;
     if (paint) render();
     return res.result;
   } finally {
-    busy = false;
+    // A completion from an earlier sign-in cannot release a new save's guard.
+    if (epoch === sessionEpoch) {
+      activeActions--;
+      busy = activeActions > 0;
+    }
   }
 }
 async function refresh(force = false) {
-  const old = s?.revision,
+  const epoch = sessionEpoch,
+    old = s?.revision,
     oldPage = page;
   const result = await send("/state");
-  if (result.unchanged) return;
+  currentSession(epoch);
+  if (result.unchanged || (s && result.state.revision < s.revision)) return;
   if (!force && page === "Handy" && !result.state.paused && !s?.paused) return;
   if (!force && (!s || s.revision !== old || oldPage !== page || busy)) return;
   if (

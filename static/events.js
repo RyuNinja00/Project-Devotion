@@ -26,6 +26,7 @@ function asData(file) {
   });
 }
 function userError(e) {
+  if (e instanceof StaleResponse) return;
   if (modal.open) {
     modal.querySelector(".error")?.remove();
     modal.insertAdjacentHTML(
@@ -563,13 +564,15 @@ async function boot() {
     }
     await refresh(true);
   } catch (e) {
-    login();
-    if (!e.message.includes("Sign in")) userError(e);
+    if (!(e instanceof StaleResponse)) {
+      login();
+      if (!e.message.includes("Sign in")) userError(e);
+    }
   }
   setInterval(() => {
     if (s && !document.hidden && !busy)
       refresh().catch((e) => {
-        if (s) toast(e.message);
+        if (s && !(e instanceof StaleResponse)) toast(e.message);
       });
   }, 2600);
 }
