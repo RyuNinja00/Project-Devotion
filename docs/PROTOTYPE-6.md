@@ -12,11 +12,11 @@ Keep your existing Marinara container, database, extensions, chat cards and prov
 
 1. From the computer where you normally chat, record the **origin** of Marinara. For example, a page at `https://mari.example.net/home` has the origin `https://mari.example.net`. A LAN address such as `http://192.168.1.20:7860` includes its nondefault port. Use the actual address bar, not Marinara’s decorative internal address.
 2. If upgrading, follow [back up and upgrade](../INSTALL.md#upgrade-with-your-estate-intact). For the first P6 trial use a copy of your estate with a separate data directory. Switch the old estate to Manual first. Avoid running two services on one database or letting both copies run paid jobs.
-3. Download the [current P6 candidate source ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-character-creator.zip) to Unraid and extract it, or run the following in a terminal with Git and Docker Compose. Use a fresh folder for this example.
+3. Download the [current P6 candidate source ZIP](https://github.com/RyuNinja00/Project-Devotion/archive/refs/heads/dev/p6-display-revision.zip) to Unraid and extract it, or run the following in a terminal with Git and Docker Compose. Use a fresh folder for this example.
 
 ```sh
 cd /mnt/user/appdata
-git clone --branch dev/p6-character-creator https://github.com/RyuNinja00/Project-Devotion.git devotion-p6
+git clone --branch dev/p6-display-revision https://github.com/RyuNinja00/Project-Devotion.git devotion-p6
 cd devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 mkdir -m 700 "$data" && chown 99:100 "$data"

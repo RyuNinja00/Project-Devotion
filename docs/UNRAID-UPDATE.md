@@ -3,10 +3,10 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-character-creator candidate at `e23c9a57e3466c935532da509ab64cf99bf40474`.
+display-revision candidate at `d4155b5a87d2559154d1ad1537d2d01ccefee5bd`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
-companion is **3.0.0-prototype.6.2**. This is a development candidate, not a
-new stable release. The 225 Python and 40 JavaScript tests, synthetic
+companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
+new stable release. The 225 Python and 48 JavaScript tests, synthetic
 simulations, ZIP parity and historical upgrades passed. Actual browser
 coexistence with the latest extension pairs remains pending.
 
@@ -42,7 +42,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=e23c9a57e3466c935532da509ab64cf99bf40474
+revision=d4155b5a87d2559154d1ad1537d2d01ccefee5bd
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -60,7 +60,7 @@ owner=$(docker inspect --format '{{.Config.User}}' "$id")
 image=$(docker inspect --format '{{.Image}}' "$id")
 
 new=$(mktemp -d /mnt/user/appdata/devotion-p6-update.XXXXXX)
-git clone --branch dev/p6-character-creator https://github.com/RyuNinja00/Project-Devotion.git "$new"
+git clone --branch dev/p6-display-revision https://github.com/RyuNinja00/Project-Devotion.git "$new"
 git -C "$new" checkout --detach "$revision"
 cp "$old/.env" "$new/.env"
 chmod 600 "$new/.env"
@@ -116,13 +116,12 @@ for n in $(seq 1 15); do
 done
 test "${ready:-0}" = 1
 sha=$(sha256sum static/Devotion-Marinara.zip | cut -d' ' -f1)
-test "$sha" = 7036cbf22478bedede0a0553ad48629d39d388c9a1f75c57fda7f675b44f8eb1
+test "$sha" = 4ade21cf9dafd02e9fe0dbd5c74e3229bec7a90d462b72f2c7783ddcf4cd199e
 running=$(docker compose -p "$project" exec -T devotion python -c \
   'import hashlib; print(hashlib.sha256(open("/app/static/Devotion-Marinara.zip","rb").read()).hexdigest())')
 test "$running" = "$sha"
-# The companion ZIP is unchanged in this candidate; verify the updated
-# server and character creator assets actually reached the container too.
-for file in engine.py static/workshop.js static/events.js static/pages.js; do
+# Also verify the server and current UI assets reached the container.
+for file in engine.py static/main.js static/workshop.js static/events.js static/pages.js; do
   expected=$(sha256sum "$file" | cut -d' ' -f1)
   actual=$(docker compose -p "$project" exec -T devotion python -c \
     'import hashlib,sys; print(hashlib.sha256(open("/app/"+sys.argv[1],"rb").read()).hexdigest())' "$file")
@@ -137,8 +136,7 @@ printf '\nUpdated source: %s\nBackup: %s\nRollback image: %s\nCompanion SHA256: 
 Open your existing Devotion URL and add `/health` to check access from your
 browser. Sign in at the root with your existing password. Confirm residents,
 saved memories, checkpoints and clock state. The health version is unchanged
-across P6 candidates, so the procedure also checks the companion and updated character-creator
-server/client asset hashes inside the running container. Record the **Updated source** directory: use it for future
+across P6 candidates, so the procedure also checks the companion and updated server/client asset hashes inside the running container. Record the **Updated source** directory: use it for future
 `docker compose -p devotion-p6 ps`, logs and upgrades; keep the original
 Compose project name and data mount.
 
@@ -154,20 +152,20 @@ See [backup and upgrade](../INSTALL.md#upgrade-with-your-estate-intact).
 
 ## 3. Update the personal extension in Marinara
 
-If you already have companion **3.0.0-prototype.6.2**, no reinstall is needed
-for the character-creator update; its ZIP is byte-identical. Otherwise follow
-these steps. The new creator runs on the Devotion admin page.
+This candidate changes the companion too. Replace a prior 3.0.0-prototype.6.2
+(or earlier) package with **3.0.0-prototype.6.3**; if already on 6.3, verify
+the exact fingerprint. The creator remains on the Devotion admin page.
 
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/e23c9a57e3466c935532da509ab64cf99bf40474/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/d4155b5a87d2559154d1ad1537d2d01ccefee5bd/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;
    ensure exactly one Devotion extension is enabled. Do not delete its stored
    settings or any of your existing chats. Review and approve full page
    access for the new fingerprint, then enable and reload the page.
-3. Verify the Devotion extension version is **3.0.0-prototype.6.2**. Open
+3. Verify the Devotion extension version is **3.0.0-prototype.6.3**. Open
    **Home → Estate**; if the existing session reconnects, keep it. If pairing
    is required, issue a new pairing key from the Devotion admin Marinara page,
    enter the existing server root address and paste the key into Estate.
