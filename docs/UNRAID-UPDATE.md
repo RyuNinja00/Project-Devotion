@@ -3,11 +3,11 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-portrait-scope candidate at `6e0946c46323ca9f48efb4b57a4fadc537645be5`.
+Chroma .45 compatibility candidate at `fce72ccd4f15b077c233dd7054f2c21c8ee43ccd`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
-new stable release. The 225 Python and 57 JavaScript tests, synthetic
-simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52237907952) passed all nine suite invocations, including both pinned external extension pairs. Live Marinara/Unraid integration has not been verified.
+new stable release. The 225 Python and 58 JavaScript tests, synthetic
+simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52250513149) passed all 11 suite invocations, including four historical/current pinned external extension combinations. Live Marinara/Unraid integration has not been verified. If the previous fully verified portrait-scope runtime is already installed, this pass is tests/docs only: no Devotion rebuild or companion replacement is necessary for Chroma .45 compatibility alone.
 
 ## 1. Before updating
 
@@ -41,7 +41,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=6e0946c46323ca9f48efb4b57a4fadc537645be5
+revision=fce72ccd4f15b077c233dd7054f2c21c8ee43ccd
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -59,7 +59,7 @@ owner=$(docker inspect --format '{{.Config.User}}' "$id")
 image=$(docker inspect --format '{{.Image}}' "$id")
 
 new=$(mktemp -d /mnt/user/appdata/devotion-p6-update.XXXXXX)
-git clone --branch dev/p6-portrait-scope https://github.com/RyuNinja00/Project-Devotion.git "$new"
+git clone --branch dev/p6-chroma45-compat https://github.com/RyuNinja00/Project-Devotion.git "$new"
 git -C "$new" checkout --detach "$revision"
 cp "$old/.env" "$new/.env"
 chmod 600 "$new/.env"
@@ -249,7 +249,7 @@ the exact fingerprint. The creator remains on the Devotion admin page.
 
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/6e0946c46323ca9f48efb4b57a4fadc537645be5/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/fce72ccd4f15b077c233dd7054f2c21c8ee43ccd/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;
@@ -272,7 +272,7 @@ For this Devotion update alone, **neither** Handy Adaptive nor Chroma Likeness
 must be replaced. They remain independently installed and keep their own
 settings and data. The candidate recognizes the shared newer media metadata.
 The pinned package review covers Handy 0.24.1 main / 0.26.0 development, Chroma
-server.40 (worker 0.13.2) / server.44 (worker 0.17.0 development). These are
+server.40 (worker 0.13.2) / server.44 (worker 0.17.0 historical) and current Chroma main server.45 (worker 0.17.1). These are
 reviewed package pairs, not a claim of a fully verified live installation.
 If you independently update Chroma, keep its client and worker matched and
 follow its own upgrade guide. Do not install the development packages merely

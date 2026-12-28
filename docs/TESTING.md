@@ -307,4 +307,4 @@ actual review contract and hybrid-browser fixture. Existing runtime
 passes the new assertions; no code or companion bundle change. Archive
 parity and exact hashes are documented in the compatibility record.
 225 Python and 58 JS checks and existing simulations, bundle and upgrade
-checks passed; exact candidate's updated package pair browser checks pending.
+checks passed. Exact candidate's [browser run 52250513149](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52250513149), job 161580463564, passed all 11 Chromium suite invocations, including .45 with both Handy packages and the two historical pairs. All five client ZIPs and the worker archive matched hashes. The verification-only commit `53a92c6dbfd932b8dfccc7fc585ae4f159f922b4` differs from candidate `fce72ccd4f15b077c233dd7054f2c21c8ee43ccd` only by the workflow.

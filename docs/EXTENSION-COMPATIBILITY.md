@@ -182,4 +182,4 @@ receipts. The companion remains 3.0.0-prototype.6.3; no replacement
 is necessary for this compatibility review alone. The original Chroma
 worker/client should be kept matched using its own release instructions.
 No live worker, media generation, device, provider or deployed service
-was invoked. Current pair browser verification pending.
+was invoked. Current pair browser verification passed: [run 52250513149](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52250513149), job 161580463564, with exact candidate `fce72ccd4f15b077c233dd7054f2c21c8ee43ccd` plus verification-only workflow `53a92c6dbfd932b8dfccc7fc585ae4f159f922b4`. Playwright 1.62.0/Chromium 151.0.7922.34 passed all 11 invocations, both historical pairs and .45 paired separately with Handy 0.24.1 and 0.26.0. The five ZIP hashes and worker archive hash passed; the worker tarball was staged for integrity checking only. No external network during execution. No live host compatibility claim.
