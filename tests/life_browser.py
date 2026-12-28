@@ -182,7 +182,18 @@ def exercise():
             button("maker-open")
             assert p.input_value("#person [name=name]") == "Ada"
             assert p.input_value("#person [name=voice]") == "Wry"
-            button("close")
+            from test_arrival_portrait import PNG
+            p.set_input_files("#person [name=arrivalFile]", {
+                "name": "neutral-portrait.png", "mimeType": "image/png", "buffer": PNG,
+            })
+            p.locator("#arrival-preview").wait_for(state="visible")
+            p.check("#person [name=arrivalConfirmed]")
+            p.check("#person [name=openPortraitSetup]")
+            p.check("#person input[type=checkbox][required]")
+            sub("#person")
+            wait("page==='Studio' && P().name==='Ada' && P().refs.length===1 && P().photos[0].id===P().refs[0]")
+            assert p.get_by_text("♥ Primary", exact=True).count() >= 1
+            assert not p.evaluate("s.jobs.some(j=>j.kind==='photo' && ['Working','Queued'].includes(j.status))")
             assert not errors, errors
             print(
                 "PASS • browser away and return, requests, 320/390/1400px, drafter, shelf, move-in, edit, copy, reset and checkpoint"

@@ -26,7 +26,7 @@ The writing desk retains the 48 latest invitations, each bond retains four recen
 
 ## Build a resident
 
-Go to **Residents → Add resident**. Fill the form yourself or choose from six starting points and press **Draft character**. The local drafter combines a personality with a background, appearance, routine and starting skills. **Reroll personality** leaves name, age, appearance, outfit and skill values in place. **Reroll appearance** changes only the physical description and arrival outfit. Review the result before saving.
+Go to **Residents → Add resident**. Fill the form yourself or choose from six starting points and press **Draft character**. If a conversation model is configured, the same form also offers **Draft from an idea** as a separate AI-assisted starting point. Review the written draft before moving in. The local drafter combines a personality with a background, appearance, routine and starting skills. **Reroll personality** leaves name, age, appearance, outfit and skill values in place. **Reroll appearance** changes only the physical description and arrival outfit. Review the result before saving.
 
 | Setting | What changes |
 | --- | --- |
@@ -44,7 +44,32 @@ A zero value turns off that drive. A partner may still propose a challenge. Pers
 
 Once a conversation model is configured, **Residents → Draft from an idea** sends the written idea and generic character instructions to that model. A valid result goes into **Drafts**, ready to edit. The model receives no resident files, private conversation or gallery for this operation. It cannot grant itself romance permissions or add a resident. A malformed result leaves the cast unchanged. Review failed jobs in the generation queue. The selected provider may charge for an attempt.
 
-**Import a character card** accepts selected JSON fields. A Devotion export includes personality, appearance, interests, limits, current outfit, voice, drives and built-in skill levels. Custom skill names and levels, photos and message histories stay separate. Check all imported fields. Use the Studio or wardrobe to add an appropriate portrait.
+**Import a character card** accepts selected JSON fields. A Devotion export includes personality, appearance, interests, limits, current outfit, voice, drives and built-in skill levels. Custom skill names and levels, photos and message histories stay separate. Check all imported fields. Use the optional starting portrait area in the creator, or Studio, to add an appropriate portrait.
+
+## Choose the starting portrait
+
+The create/editable-draft form has an optional **Starting identity portrait**
+section. Select a solo PNG, JPEG or WebP up to 8 MB. The local thumbnail
+lets you check which file you selected. Confirm the image depicts a fictional
+adult aged 21 or older and is authorized for your use. Press **Move in** to
+commit the new resident and the uploaded image together. The selected
+portrait becomes the first ♥ primary; an invalid portrait prevents creation
+rather than leaving a partial resident. Existing residents cannot use the
+new-resident upload to change their primary.
+
+If you prefer an AI-generated first appearance, select **Open portrait setup
+after moving in** and leave the file empty. Move in, then explicitly choose
+a photograph in the Studio camera using the configured image engine. No
+image request is queued simply by creating a resident or opening Studio.
+Review the resulting solo portrait in Gallery and use **Set primary** to
+replace the anchor; the first successful solo image can initialize an empty
+identity. Other images do not replace a primary automatically.
+
+**Save draft** remains written-only. If a portrait was selected, the form
+asks before leaving it behind; the file is uploaded only on move-in. The
+draft remains reusable without copying photos, private history, or media.
+If no image engine is configured you can still use manual editing and
+portrait import.
 
 ## Reset without losing the house
 

@@ -187,9 +187,20 @@ function edit(r = {}, draftId = "") {
     ? `<div class="seedBox">${meta("Character workshop · local drafter")}<div class="row wraprow">${select("Starting point", "archetype", [["", "Surprise me"], ...Object.keys(characterTypes)])}${btn("spark", "Draft character", "maker-roll", "", "gold")}</div><div class="row wraprow">${B("Reroll personality", "maker-personality", "", "flat")}${B("Reroll appearance", "maker-appearance", "", "flat")}</div>${tiny("Replaces the selected fields in this form. Limits and romance stay as set. Nothing changes in the house until you move her in.")}</div>
  <details><summary>Import a character card</summary>${input("Character card JSON", "card", "", "file", 'accept=".json"')}</details>`
     : "";
+  const ai = create && !draftId && s.lab.active
+    ? `<div class="row wraprow">${btn("spark", "Draft from an idea", "maker-author")}${tiny("Optional AI starting point; you review and edit the result before move-in.")}</div>`
+    : "";
+  const portrait = create
+    ? `<details open><summary>Starting identity portrait · optional</summary>
+      ${input("Choose a solo PNG, JPEG or WebP · up to 8 MB", "arrivalFile", "", "file", 'accept="image/png,image/jpeg,image/webp"')}
+      <img id="arrival-preview" alt="Selected arrival portrait" hidden style="max-width:160px;max-height:200px;object-fit:contain">
+      ${check("This image depicts a fictional adult aged 21 or older, and I have permission to use it.", "arrivalConfirmed")}
+      ${check("Open portrait setup after moving in", "openPortraitSetup")}
+      ${tiny("A chosen image becomes the first ♥ primary at move-in. It is not uploaded until you move in and is not stored in text drafts. Alternatively open portrait setup after creating the resident to import or generate a portrait yourself.")}</details>`
+    : "";
   openBox(
     create ? "Create a resident" : "Edit " + h(r.name),
-    `<form id="person" data-draft="${h(draftId)}">${seed}
+    `<form id="person" data-draft="${h(draftId)}" data-resident="${h(r.id || "")}">${ai}${seed}
  <div class="duo">${input("Name", "name", r.name, "text", "required maxlength=36")}${input("Adult age", "age", r.age ?? "", "number", "required min=21 max=99")}</div>
  <div class="duo">${input("House role", "role", r.role || "Resident", "text", "required maxlength=64")}${select("Routine", "schedule", ["Early riser", "Flexible", "Night owl"], r.schedule || "Flexible")}</div>
  ${area("Personality and background", "traits", r.traits, 3000, "required")}
@@ -227,6 +238,7 @@ function edit(r = {}, draftId = "") {
          .join("")}</div></details>`
      : ""
  }
+ ${portrait}
  <label class="check"><input type="checkbox" required>Fictional adult, age 21 or older</label>
  <div class="row wraprow">${submit(create ? "Move in" : "Save profile")}${create ? B(draftId ? "Update draft" : "Save draft", "maker-save") : ""}</div></form>`,
   );
@@ -275,8 +287,11 @@ function makerData(f) {
   const data = dataOf(f);
   delete data.card;
   delete data.archetype;
+  delete data.arrivalFile;
+  delete data.arrivalConfirmed;
+  delete data.openPortraitSetup;
   delete data[""];
-  if (showForm) data.id = showForm;
+  if (f.dataset.resident) data.id = f.dataset.resident;
   else {
     data.skills = {};
     Object.keys(s.disciplines).forEach((k, i) => {
@@ -362,11 +377,17 @@ function resetPanel(i) {
   update();
 }
 async function makerAction(op, v) {
-  if (op === "maker-author")
+  if (op === "maker-author") {
+    if (!s.lab.active) throw Error("Select a conversation model first.");
+    const form = $("#person");
+    if (form?.classList.contains("dirty") &&
+        !confirm("Start a separate AI draft? Unsaved edits in this form will be lost."))
+      return;
     return openBox(
       "Draft from an idea",
       `<form id="maker-idea">${area("Describe a fictional adult resident", "idea", "", 1400, 'required placeholder="A meticulous stage manager in her forties who craves private praise but refuses to lose a wager…"')}${tiny("Sends this idea and drafting instructions to " + s.lab.active + ". No profiles, chats or images are sent. This may use provider credits. Review the result in Drafts before moving her in.")}${submit("Generate one draft")}</form>`,
     );
+  }
   if (op === "maker-shelf") return shelf();
   if (op === "maker-open")
     return edit(s.drafts.find((z) => z.id === v).data, v);
@@ -394,6 +415,9 @@ async function makerAction(op, v) {
   if (op === "maker-reset") return resetPanel(v);
   const f = $("#person");
   if (op === "maker-save") {
+    if (f.elements.arrivalFile?.files.length &&
+        !confirm("Save only the written draft? The selected portrait will not be stored."))
+      return;
     const data = makerData(f);
     if (!data.name.trim()) throw Error("Give this draft a name first.");
     if (f.elements.age.value && !f.elements.age.reportValidity()) return;

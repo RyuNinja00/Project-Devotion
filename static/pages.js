@@ -287,6 +287,9 @@ function studio() {
   return (
     section("Photo studio", btn("plus", "Import photo", "upload")) +
     pick() +
+    (!r.refs.length ? panel("Set up the first identity portrait",
+      notes("Import your own solo portrait or use Camera to request one from the configured image engine. Check the result in Gallery and choose Set primary (♥). Nothing is generated automatically by arriving here."),
+      B("Import portrait", "upload", "", "gold")) : "") +
     tabs(["Camera", "Gallery", "Wardrobe", "Queue"], studioTab, "studioTab") +
     (studioTab === "Wardrobe"
       ? wardrobe(r)

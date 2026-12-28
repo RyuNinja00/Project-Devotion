@@ -206,3 +206,26 @@ session sequencing, extension contract and review sequencing), companion
 ZIP/source parity, both 14-day synthetic simulations and three historical
 upgrade/restart/rollback checks passed. No real services, hardware, or
 live estate were used.
+
+
+## Character creator and arrival portrait follow-up
+
+`python3 -m unittest discover -s tests -p test_arrival_portrait.py` exercises
+the actual profile/media action and disposable SQLite save. Six tests cover
+the initial primary, explicit replacement, malformed and unconfirmed image
+payloads, an attempted existing-profile overwrite, profile creation without
+a file, duplicate-profile rejection, and rollback of media plus resident when
+a downstream transaction fails. Before the fix the new portrait payload was
+silently ignored; initial primary creation and rejection of invalid/overwrite
+payloads failed. `node --test tests/workshop_arrival.mjs` runs nine neutral
+client handler fixtures for file-free draft serialization, one atomic submit,
+permission confirmation, stale form cancellation, optional Studio navigation,
+ordinary edit, late save acknowledgment without navigation and no replay after transport failure. The life browser suite
+adds a separately confirmed one-pixel fixture portrait to an AI-authored
+draft and verifies primary identity and no automatic photo job. This browser
+case remains **unrun** because the Chromium binary is unavailable.
+
+Verified on this cumulative candidate: 225 Python tests, 40 JavaScript
+fixtures, both 14-day synthetic simulations, companion ZIP parity and
+P3/P4/P5 upgrade/restart/rollback checks passed. Browser verification remains
+pending; no live provider, hardware or Unraid deployment was used.

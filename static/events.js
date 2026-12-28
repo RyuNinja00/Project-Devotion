@@ -25,6 +25,51 @@ function asData(file) {
     rd.readAsDataURL(file);
   });
 }
+async function readPortrait(file) {
+  if (!file?.size || file.size > 8388608)
+    throw Error("Choose an image up to 8 MB.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+    throw Error("Choose a PNG, JPEG or WebP image.");
+  const img = new Image();
+  const src = URL.createObjectURL(file);
+  try {
+    img.src = src;
+    await img.decode();
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+  return asData(file);
+}
+async function submitResident(f, submitted, setup) {
+  const data = makerData(f), epoch = sessionEpoch;
+  const current = () => sessionEpoch === epoch && modal.open && $("#person") === f;
+  f.inert = true;
+  let sent = false;
+  try {
+    if (!data.id && submitted.arrivalFile?.name) {
+      if (!submitted.arrivalConfirmed)
+        throw Error("Confirm permission to use the selected arrival portrait.");
+      const file = submitted.arrivalFile;
+      data.arrivalPortrait = { confirmed: true, label: file.name.slice(0, 100),
+        data: await readPortrait(file) };
+      if (!current()) return;
+    }
+    if (!current()) return;
+    sent = true;
+    const id = await act("profile", data, false);
+    if (!current()) {
+      if (sessionEpoch === epoch && s) toast("Profile saved. Open Residents to review it.");
+      return;
+    }
+    go(!data.id && setup ? "Studio" : "Residents", id);
+  } catch (error) {
+    if (current()) throw error;
+    if (sent && sessionEpoch === epoch && s)
+      toast("Profile save not confirmed. Check Residents before trying again.");
+  } finally {
+    f.inert = false;
+  }
+}
 function userError(e) {
   if (e instanceof StaleResponse) return;
   if (modal.open) {
@@ -47,6 +92,24 @@ document.addEventListener("change", async (e) => {
     ["skill", "id"].includes(el.name)
   )
     changeGuide();
+  if (el.name === "arrivalFile") {
+    const form = el.form, file = el.files[0], preview = form.querySelector("#arrival-preview");
+    if (!preview) return;
+    preview.hidden = true;
+    preview.removeAttribute("src");
+    form.elements.arrivalConfirmed.checked = false;
+    if (!file) return;
+    try {
+      const content = await readPortrait(file);
+      if ($("#person") === form && el.files[0] === file) {
+        preview.src = "data:" + file.type + ";base64," + content;
+        preview.hidden = false;
+      }
+    } catch (error) {
+      if ($("#person") === form && el.files[0] === file) userError(error);
+    }
+    return;
+  }
   if (el.name === "card" && el.files[0]) {
     try {
       if (el.files[0].size > 2000000)
@@ -158,11 +221,8 @@ document.addEventListener("submit", async (e) => {
       }
       return;
     }
-    if (k === "person") {
-      const id = await act("profile", makerData(f), false);
-      go("Residents", id);
-      return;
-    }
+    if (k === "person")
+      return await submitResident(f, d, d.openPortraitSetup === true);
     if (k === "meet") {
       const id = await act("encounter", d);
       if (s.events.some((x) => x.id === id)) detail(id);

@@ -163,27 +163,33 @@ def get_media(c, src):
     return row
 
 
+def checked_portrait(d):
+    require(isinstance(d, dict), "Invalid initial portrait.")
+    require(
+        d.get("confirmed") is True,
+        "Confirm the subject is a fictional adult aged 21 or older and that you may use the image.",
+    )
+    try:
+        raw = base64.b64decode(field(d.get("data"), 11_200_000, True), validate=True)
+    except binascii.Error:
+        raise ValueError("Invalid image encoding.")
+    require(len(raw) <= 8 * 1024 * 1024, "Images must be at most 8 MB.")
+    P.mime(raw)
+    return raw, field(d.get("label", "Uploaded"), 100, True)
+
+
+def attach_portrait(c, r, raw, label):
+    record = image_record(upload(c, raw), label)
+    r["photos"].insert(0, record)
+    if not r["refs"]:
+        r["refs"] = [record["id"]]
+    return record["id"]
+
+
 def photo_action(c, s, act, d):
     r = person(s, d.get("id"))
     if act == "upload":
-        require(
-            d.get("confirmed") is True,
-            "Confirm the subject is a fictional adult aged 21 or older and that you may use the image.",
-        )
-        try:
-            raw = base64.b64decode(
-                field(d.get("data"), 11_200_000, True), validate=True
-            )
-        except binascii.Error:
-            raise ValueError("Invalid image encoding.")
-        require(len(raw) <= 8 * 1024 * 1024, "Images must be at most 8 MB.")
-        record = image_record(
-            upload(c, raw), field(d.get("label", "Uploaded"), 100, True)
-        )
-        r["photos"].insert(0, record)
-        if not r["refs"]:
-            r["refs"] = [record["id"]]
-        return record["id"]
+        return attach_portrait(c, r, *checked_portrait(d))
     if act == "outfit":
         if d.get("item"):
             o = find(r["outfits"], d["item"])
@@ -680,7 +686,15 @@ def action(c, s, d):
     if act == "chat":
         return converse(c, s, d)
     if act == "profile":
+        portrait = None
+        if "arrivalPortrait" in d:
+            require(not d.get("id"), "Use the resident gallery to change an existing portrait.")
+            # Validate before touching the roster. The media row and world are
+            # persisted in the same SQLite transaction by the action handler.
+            portrait = checked_portrait(d["arrivalPortrait"])
         i = characters.save_profile(s, d)
+        if portrait is not None:
+            attach_portrait(c, person(s, i), *portrait)
         S.migrate(s)
         return i
     if act == "pace":
