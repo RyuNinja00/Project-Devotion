@@ -325,5 +325,10 @@ DoS defense or change to server network exposure.
 
 230 Python tests, 58 JavaScript fixtures, both 14-day simulations,
 companion ZIP parity and P3/P4/P5 historical upgrade/restart/rollback
-checks passed on the early-auth source. Exact-runtime isolated browser
-rerun pending.
+checks passed on the early-auth source. [Exact-runtime isolated browser
+run 52252978407](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52252978407),
+job 161588360572, passed all 11 invocations on runtime
+`f6588c9d5be29518671038423fb152225cb446df` with verification-only
+commit `6ba8fc9f21eb9045ac6e59aa71680a687737abbd` (only workflow differs).
+All five ZIP and worker archive hashes matched, all four pinned pairs,
+composer, life, decision and other browser suites passed. No live service.

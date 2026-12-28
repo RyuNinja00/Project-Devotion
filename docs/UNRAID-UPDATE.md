@@ -3,11 +3,11 @@
 [Home](../README.md) · [Install](../INSTALL.md) · [Marinara setup](PROTOTYPE-6.md) · [Compatibility record](EXTENSION-COMPATIBILITY.md)
 
 This guide upgrades an already working P6 Docker installation to the cumulative
-Chroma .45 compatibility candidate at `fce72ccd4f15b077c233dd7054f2c21c8ee43ccd`.
+early-auth candidate at `f6588c9d5be29518671038423fb152225cb446df`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
-new stable release. The 225 Python and 58 JavaScript tests, synthetic
-simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52250513149) passed all 11 suite invocations, including four historical/current pinned external extension combinations. Live Marinara/Unraid integration has not been verified. If the previous fully verified portrait-scope runtime is already installed, this pass is tests/docs only: no Devotion rebuild or companion replacement is necessary for Chroma .45 compatibility alone.
+new stable release. The 230 Python and 58 JavaScript tests, synthetic
+simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52252978407) passed all 11 suite invocations, including four historical/current pinned external extension combinations. Live Marinara/Unraid integration has not been verified. This candidate updates the Devotion server; rebuild Docker to receive it. The companion remains byte-identical to the preceding .6.3 package, so only replace earlier companion versions.
 
 ## 1. Before updating
 
@@ -41,7 +41,7 @@ umask 077
 old=/mnt/user/appdata/devotion-p6
 data=/mnt/user/appdata/devotion-p6-data
 project=devotion-p6
-revision=fce72ccd4f15b077c233dd7054f2c21c8ee43ccd
+revision=f6588c9d5be29518671038423fb152225cb446df
 
 command -v git >/dev/null
 command -v jq >/dev/null
@@ -59,7 +59,7 @@ owner=$(docker inspect --format '{{.Config.User}}' "$id")
 image=$(docker inspect --format '{{.Image}}' "$id")
 
 new=$(mktemp -d /mnt/user/appdata/devotion-p6-update.XXXXXX)
-git clone --branch dev/p6-chroma45-compat https://github.com/RyuNinja00/Project-Devotion.git "$new"
+git clone --branch dev/p6-early-auth https://github.com/RyuNinja00/Project-Devotion.git "$new"
 git -C "$new" checkout --detach "$revision"
 cp "$old/.env" "$new/.env"
 chmod 600 "$new/.env"
@@ -122,7 +122,7 @@ running=$(docker compose -p "$project" exec -T devotion python -c \
   'import hashlib; print(hashlib.sha256(open("/app/static/Devotion-Marinara.zip","rb").read()).hexdigest())')
 test "$running" = "$sha"
 # Also verify the server and current UI assets reached the container.
-for file in engine.py static/main.js static/workshop.js static/events.js static/pages.js; do
+for file in app.py engine.py static/main.js static/workshop.js static/events.js static/pages.js; do
   expected=$(sha256sum "$file" | cut -d' ' -f1)
   actual=$(docker compose -p "$project" exec -T devotion python -c \
     'import hashlib,sys; print(hashlib.sha256(open("/app/"+sys.argv[1],"rb").read()).hexdigest())' "$file")
@@ -249,7 +249,7 @@ the exact fingerprint. The creator remains on the Devotion admin page.
 
 1. On the updated Devotion admin page, open **Marinara → Download
    Devotion-Marinara.zip**. Or download the exact pinned
-   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/fce72ccd4f15b077c233dd7054f2c21c8ee43ccd/static/Devotion-Marinara.zip).
+   [companion ZIP](https://github.com/RyuNinja00/Project-Devotion/raw/f6588c9d5be29518671038423fb152225cb446df/static/Devotion-Marinara.zip).
    Do not import the entire source ZIP.
 2. In Marinara 2.5.3, go to **Settings → Addons → Personal Extensions**.
    Use the existing Devotion entry's update/import workflow with this ZIP;

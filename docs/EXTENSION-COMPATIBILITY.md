@@ -183,3 +183,16 @@ is necessary for this compatibility review alone. The original Chroma
 worker/client should be kept matched using its own release instructions.
 No live worker, media generation, device, provider or deployed service
 was invoked. Current pair browser verification passed: [run 52250513149](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52250513149), job 161580463564, with exact candidate `fce72ccd4f15b077c233dd7054f2c21c8ee43ccd` plus verification-only workflow `53a92c6dbfd932b8dfccc7fc585ae4f159f922b4`. Playwright 1.62.0/Chromium 151.0.7922.34 passed all 11 invocations, both historical pairs and .45 paired separately with Handy 0.24.1 and 0.26.0. The five ZIP hashes and worker archive hash passed; the worker tarball was staged for integrity checking only. No external network during execution. No live host compatibility claim.
+
+
+### Server early-authorization re-verification
+
+[Run 52252978407](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52252978407)
+passed all 11 invocations against the cumulative early-auth runtime
+`f6588c9d5be29518671038423fb152225cb446df`, verification-only commit
+`6ba8fc9f21eb9045ac6e59aa71680a687737abbd`. Current Chroma .45 with both
+Handy packages and the historical .40/.44 combinations passed again.
+The bridge now rejects unauthorized requests before body read and
+rechecks admitted credentials afterward; no protocol or companion ZIP
+revision changed. No live worker, deployed Marinara, or device/provider
+calls were used.
