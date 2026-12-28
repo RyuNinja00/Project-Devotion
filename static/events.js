@@ -209,15 +209,9 @@ document.addEventListener("submit", async (e) => {
       }
       // Do not replace another page's form or a newly opened modal.
       if (page === "Messages" && !modal.open) {
-        const focus = visible && document.activeElement === visible
-          ? [visible.dataset.thread, visible.selectionStart, visible.selectionEnd]
-          : null;
+        const focus = captureMessageFocus();
         render();
-        const next = $("#message");
-        if (focus && next?.dataset.thread === focus[0]) {
-          next.focus({ preventScroll: true });
-          next.setSelectionRange(focus[1], focus[2]);
-        }
+        restoreMessageFocus(focus);
       }
       return;
     }

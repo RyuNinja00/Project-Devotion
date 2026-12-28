@@ -6,6 +6,9 @@
 
 ## Where to resume
 
+**Composer semantic focus and Chromium fixture follow-up.** On the display revision candidate, an actual isolated Chromium run completed the general, house, life/creator, decision, companion and all three hybrid variants (both real pinned external ZIP pairs), but the composer suite's string-based injected wait hit the application's unchanged Content Security Policy. Replace the predicate wait with bounded page evaluation (no CSP modification). Also reproduced a keyboard focus loss in the actual message submit/render path using a neutral DOM fixture: a late reply redraw discarded the focused roster button. Capture and restore only the same semantic resident button or matching composer thread/caret in both delayed-save and ordinary poll redraws. Fifty total JS and 225 Python tests, simulations, ZIP parity and three upgrades passed; final Chromium rerun pending. No device, content, provider, schema or companion ZIP changes.
+
+
 **Deferred display revision follow-up (`dev/p6-display-revision`).** Cumulative on `dev/p6-character-creator` at `088ff5a`. Five baseline failures reproduced in gated neutral JS contracts: four ways a cached acknowledged mutation was never rendered after an unchanged state response, plus companion polling that never caught up after focus deferred its render. Track the actual standalone painted revision separately from the cached revision and retry catch-up from the confirmed cache, respecting the current session, navigation, busy/modal/dirty/focus and pre-existing live-view guard. The companion compares its painted revision and clears only the stale-view advisory after rendering. Eight new JS tests pass; no new provider calls, device operation or automatic write retry. Companion ZIP is 3.0.0-prototype.6.3; server/protocol unchanged. Main and original P6 preserved. Main is an ancestor of the branch as of this check; final merge requires owner approval and regression review.
 
 
