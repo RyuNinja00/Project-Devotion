@@ -244,3 +244,20 @@ no repeated advisory. No new network, provider, or device behavior.
 Verified on this cumulative candidate: 225 Python and 48 JS checks,
 both synthetic simulations, companion ZIP/source parity, and P3/P4/P5
 upgrade/restart/rollback checks passed. Real browser verification pending.
+
+
+## Semantic composer focus and browser harness
+
+In the isolated browser run on the previous display candidate, eight
+suite invocations passed including the isolated, pinned main-pair and
+pinned candidate-pair hybrid tests, but three composer cases raised
+Chromium's CSP error evaluating the harness's string predicates. The
+fixture now uses bounded page.evaluate polling as in the other suites;
+the application's CSP is unchanged. The stronger roster-focus assertion
+is also covered by a deterministic DOM fixture, which reproduced the
+missing semantic focus before the fix. Delayed chat acknowledgment and
+ordinary polling now preserve the same focused roster button or the
+matching text field and caret; they don't focus a different control.
+225 Python and 50 JS checks, both simulation runs, ZIP parity and the
+three historical upgrade checks passed. Final isolated Chromium
+verification pending.

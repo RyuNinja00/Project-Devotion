@@ -7,11 +7,12 @@ import vm from "node:vm";
 const source = name => readFileSync(new URL("../static/" + name, import.meta.url), "utf8");
 
 function fixture() {
-  let composer, form, finish, sent = [], failures = [];
+  let composer, form, finish, roster = [], sent = [], failures = [];
   const events = {}, body = { id: "body" }, stream = { scrollHeight: 0 };
   const document = {
     activeElement: body,
     addEventListener: (name, handler) => events[name] = handler,
+    querySelectorAll: selector => selector === '.roster button[data-op="chat"][data-v]' ? roster : [],
     querySelector: selector => ({
       "#app": app, "#modal": { open: false }, "#message": composer, "#stream": stream,
     })[selector],
@@ -21,7 +22,13 @@ function fixture() {
       document.activeElement = body;
       const match = html.match(/<textarea[^>]*id="message"[^>]*data-thread="([^"]+)"[^>]*>(.*?)<\/textarea>/s);
       composer = form = undefined;
+      roster = [];
       if (!match) return;
+      roster = ["elena","jade"].map(id => ({
+        id: "roster-" + id, dataset: {v:id,op:"chat"},
+        matches: selector => selector === '.roster button[data-op="chat"][data-v]',
+        focus(){document.activeElement=this;},
+      }));
       composer = {
         id: "message", dataset: { thread: match[1] },
         value: match[2], defaultValue: match[2],
@@ -47,7 +54,7 @@ function fixture() {
     houseLife: blank, rituals: blank, bridgePage: blank, labPage: blank, handyPage: blank,
     mountHandy: blank, sceneRequest: message => ({ message, thread: vm.runInContext("who", ctx) }),
     fetch: async (url, options) => {
-      sent.push(JSON.parse(options.body));
+      if(options.body)sent.push(JSON.parse(options.body));
       const failed = await new Promise(resolve => finish = resolve);
       if (failed) throw Error("lost response");
       const state = vm.runInContext("({...s, revision: s.revision + 1})", ctx);
@@ -69,9 +76,11 @@ function fixture() {
       events.input({ target: composer });
     },
     blur() { document.activeElement = body; },
+    rosterFocus(id){roster.find(x=>x.dataset.v===id).focus();},
     nav(page, who = "elena") { vm.runInContext(`page=${JSON.stringify(page)}; who=${JSON.stringify(who)};render()`, ctx); },
     resetStore() { vm.runInContext("drafts = {}; page = 'Messages'; who = 'jade'; app.innerHTML = ''; render()", ctx); },
     submit() { return events.submit({ preventDefault() {}, target: form }); },
+    poll() { return vm.runInContext("refresh()",ctx); },
     resolve(failed = false) { finish(failed); },
   };
 }
@@ -117,4 +126,17 @@ test("a late completion cannot mutate a replaced draft store", async () => {
   f.resolve(); await pending;
   assert.equal(f.value(), "New session draft"); assert.equal(f.caret(), 2);
   assert.equal(f.sent.length, 1);
+});
+
+test("late chat success restores the same focused roster control after repaint", async () => {
+  const f=fixture();f.type("Submitted");const pending=f.submit();
+  f.nav("Messages","jade");f.type("Unsent destination");f.rosterFocus("jade");
+  assert.equal(f.focus(),"roster-jade");f.resolve();await pending;
+  assert.equal(f.value(),"Unsent destination");
+  assert.equal(f.focus(),"roster-jade");
+});
+
+test("normal state polling restores a focused roster control", async()=>{
+  const f=fixture();f.rosterFocus("jade");const pending=f.poll();
+  f.resolve();await pending;assert.equal(f.focus(),"roster-jade");
 });

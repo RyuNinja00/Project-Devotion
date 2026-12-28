@@ -260,6 +260,32 @@ async function act(action, d = {}, paint = true) {
     }
   }
 }
+// Capture semantic focus only for the current Messages view. Never select a
+// different resident or move focus to the composer when it did not own it.
+const rosterControl = '.roster button[data-op="chat"][data-v]';
+function captureMessageFocus() {
+  if (page !== "Messages" || modal.open) return null;
+  const active = document.activeElement;
+  if (active?.id === "message")
+    return { kind: "composer", thread: active.dataset.thread,
+      caret: [active.selectionStart, active.selectionEnd] };
+  if (active?.matches?.(rosterControl))
+    return { kind: "roster", resident: active.dataset.v };
+  return null;
+}
+function restoreMessageFocus(focus) {
+  if (!focus || page !== "Messages" || modal.open) return;
+  if (focus.kind === "composer") {
+    const box = $("#message");
+    if (!box || box.dataset.thread !== focus.thread) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(...focus.caret);
+  } else if (focus.kind === "roster") {
+    const target = [...document.querySelectorAll(rosterControl)]
+      .find(button => button.dataset.v === focus.resident);
+    target?.focus({ preventScroll: true });
+  }
+}
 async function refresh(force = false) {
   const epoch = sessionEpoch,
     old = s?.revision,
@@ -285,13 +311,7 @@ async function refresh(force = false) {
           ))))
   )
     return;
-  const focus =
-    document.activeElement?.id === "message"
-      ? [
-          document.activeElement.selectionStart,
-          document.activeElement.selectionEnd,
-        ]
-      : null;
+  const focus = captureMessageFocus();
   const thinking = s?.agency?.job;
   const wasPlaying = s?.agency?.run?.state === "Running";
   const previous = s ? new Set(openLetters().map((x) => x.id)) : null;
@@ -340,10 +360,7 @@ async function refresh(force = false) {
     )
       toast("A new character is ready in Residents → Drafts.");
   }
-  if (focus && $("#message")) {
-    $("#message").focus({ preventScroll: true });
-    $("#message").setSelectionRange(...focus);
-  }
+  restoreMessageFocus(focus);
 }
 function go(to, id) {
   if (page === "Handy") leaveHandy();
