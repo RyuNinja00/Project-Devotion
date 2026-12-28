@@ -7,9 +7,7 @@ display-revision candidate at `ae7cfd826a53abd3f68297d5bda1047eeefab14c`.
 The server still reports `3.0.0-prototype.6` and protocol 6; the Marinara
 companion is **3.0.0-prototype.6.3**. This is a development candidate, not a
 new stable release. The 225 Python and 50 JavaScript tests, synthetic
-simulations, ZIP parity and historical upgrades passed. Both pinned extension pairs passed actual isolated Chromium simulated-host
-checks on the preceding display revision; final focus-fix rerun pending.
-Live Marinara/Unraid integration has not been verified.
+simulations, ZIP parity and historical upgrades passed. [Actual isolated Chromium verification](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510) passed all nine suite invocations, including both pinned external extension pairs. Live Marinara/Unraid integration has not been verified.
 
 ## 1. Before updating
 

@@ -13,17 +13,19 @@ This is a reviewable candidate, not a deployed release.
   rollback checks. Candidate source tree verified exactly after publication.
 - Existing Handy Adaptive / Chroma Likeness branch tips were unchanged.
   See [pinned package compatibility](EXTENSION-COMPATIBILITY.md).
-- Actual isolated Chromium run [52236431832](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236431832)
-  verified the eight general/house/life/decision/companion/hybrid invocations
-  (including both pinned external pairs); composer had one real keyboard
-  focus regression. The candidate resolves that regression with a shared
-  semantic focus fence, and the exact-runtime rerun
-  [52236809510](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510)
-  is pending. Earlier fixture-only CSP errors were corrected without
-  weakening the application's policy.
-- **Not yet verified:** the exact-runtime browser rerun, actual deployed
-  Marinara 2.5.3 coexistence and live Unraid upgrade/rollback. Browser tests
-  use a simulated host and loopback fixtures, never real services or devices.
+- **Actual browser verification passed** in
+  [isolated runner 52236809510](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510)
+  (verification-only commit `166fe10edc11a70293c982a9471661555aa2f634`:
+  exact runtime tree plus the isolated workflow). Playwright 1.62.0,
+  Chromium 151.0.7922.34. Nine suite invocations passed: all four composer
+  cases (including same-resident keyboard focus), general desktop/mobile,
+  house, life/creator, decision, legacy companion, Devotion-only hybrid,
+  and separate pinned main and candidate extension pair hybrid runs. All
+  four upstream ZIP hashes matched. The container had outbound networking
+  disabled during tests, no credentials, and disposable loopback state.
+- **Not yet verified:** actual deployed Marinara 2.5.3 coexistence and live
+  Unraid upgrade/rollback. The simulated host and real bundled panels are
+  verified, not the deployed host, external workers, providers or devices.
 - [Unraid update](UNRAID-UPDATE.md) pins the tested runtime, checks the
   real mount and backup, validates updated assets in the container, and
   installs the matching companion revision 6.3. The rollback procedure also

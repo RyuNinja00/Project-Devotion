@@ -259,5 +259,25 @@ missing semantic focus before the fix. Delayed chat acknowledgment and
 ordinary polling now preserve the same focused roster button or the
 matching text field and caret; they don't focus a different control.
 225 Python and 50 JS checks, both simulation runs, ZIP parity and the
-three historical upgrade checks passed. Final isolated Chromium
-verification pending.
+three historical upgrade checks passed. The final isolated Chromium rerun below passed.
+
+
+## Final cumulative Chromium verification
+
+[GitHub Actions run 52236809510](https://github.com/RyuNinja00/Project-Devotion/actions/runs/52236809510),
+job 161536898712, concluded success with runtime
+`ae7cfd826a53abd3f68297d5bda1047eeefab14c` and a verification-only workflow
+commit `166fe10edc11a70293c982a9471661555aa2f634`.
+Playwright 1.62.0 with Chromium 151.0.7922.34 ran all seven browser suites,
+plus both pinned pair variants in separate no-egress disposable containers.
+The composer suite's four cases passed, including preserved keyboard focus;
+the creator's initial portrait, both pinned external extension pairs, explicit
+review/save, and all earlier tested browser flows passed. All four ZIP hashes
+matched. No real provider, physical device, deployed host or private save
+was used. The prior run reproduced the focus loss; the final run verifies
+the fix. Keep the workflow-only branch separate from the runtime candidate.
+
+The expanded Unraid update and rollback commands passed shell parsing and
+disposable mock scenarios (seven update checks, six rollback checks); the
+rollback explicitly selects and verifies the archived immutable image and
+separate restored bind. These are not actual host Docker restore results.
