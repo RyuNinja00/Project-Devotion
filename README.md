@@ -8,6 +8,8 @@ Run Blackthorn House, a household where four residents follow their own routines
 
 ## Start with Marinara Engine on Unraid
 
+**Already running Prototype 6?** [Update Unraid Docker and the Marinara extension together](docs/UNRAID-UPDATE.md).
+
 [Install Prototype 6](docs/PROTOTYPE-6.md) · [Devotion-Marinara.zip](static/Devotion-Marinara.zip) · [Test scope](docs/TESTING.md#prototype-6)
 
 Keep Marinara as the main interface and use **Home → Estate** to run the house. Link an existing RP chat to preserve its character and chat IDs or create a new character and roleplay. Share a scene, pin a photo to a tracked location and review tracker facts before saving a memory. Your existing Handy Adaptive and Chroma Likeness panels stay in Marinara. A separate Unraid service advances the simulation with the browser closed once you set the clock.

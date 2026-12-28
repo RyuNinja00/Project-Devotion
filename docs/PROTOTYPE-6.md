@@ -54,6 +54,8 @@ docker compose logs --tail 40 devotion
 
 ## 2. Install the Estate tab
 
+Already installed? Follow the [Unraid + Marinara update procedure](UNRAID-UPDATE.md) for the cumulative P6 candidate and its matching extension.
+
 1. In Devotion open **Marinara → Download Devotion-Marinara.zip**. You can also use [the extension ZIP in this branch](../static/Devotion-Marinara.zip). Import the small ZIP intact. The full source archive is for Unraid.
 2. In Marinara 2.5.3, external personal extensions require the server setting `ENABLE_EXTERNAL_EXTENSIONS=true` and the external extensions opt-in in **Danger Zone**. If Handy Adaptive and Chroma Likeness already work, check these settings before making changes. Leave both panels installed.
 3. In **Settings → Addons → Personal Extensions**, import or update **Devotion**. Disable any older Devotion companion so that only one copy runs. Review and approve full page access for this exact revision and enable it. Approval permits the extension to act as you on this Marinara page. Only use trusted code. Reapprove after updates. Reload the page once.

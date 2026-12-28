@@ -129,6 +129,8 @@ You can use RedPill, NanoGPT or a compatible local server. The estate does not i
 
 ## Upgrade with your estate intact
 
+For the cumulative P6 review-lifecycle candidate, see the [copy/paste Unraid Docker and Marinara extension update guide](docs/UNRAID-UPDATE.md).
+
 Only one server should use a given estate database. Before switching versions, let outstanding jobs finish, stop live playback, set the clock to manual and turn off any automatic model calls. That prevents surprises when testing a copy.
 
 1. **Back up from the old version.** Run the appropriate command from the old folder, with the same `DEVOTION_DATA` setting or Compose volume you use to run the app. Keep the printed backup file somewhere outside the project.
