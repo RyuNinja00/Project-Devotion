@@ -1,0 +1,59 @@
+name: One-off isolated browser regression
+on:
+  push:
+    branches: [dev/p6-browser-verify]
+permissions:
+  contents: read
+jobs:
+  isolated-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout public candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Stage pinned public fixtures and matching browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/devotion-zips" "$RUNNER_TEMP/devotion-source"
+          git archive HEAD | tar -xf - -C "$RUNNER_TEMP/devotion-source"
+          cd "$RUNNER_TEMP/devotion-zips"
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o handy-main.zip https://raw.githubusercontent.com/RyuNinja00/handy-adaptive/df6a2639a8736f5ead270b76ef59f0936d606838/dist/handy-adaptive-marinara.zip
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o handy-candidate.zip https://raw.githubusercontent.com/RyuNinja00/handy-adaptive/63678f4713bec1fe0e260690fb1971c56084876a/dist/handy-adaptive-marinara.zip
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-main.zip https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/5ad82d2c2bd4bef17ee142a1686cef4f85c71c3a/releases/Chroma-Likeness-Marinara-4.5.1-server.40.zip
+          curl --fail --location --retry 2 --max-time 90 --proto '=https' -o chroma-candidate.zip https://raw.githubusercontent.com/RyuNinja00/chroma-likeness/2d50056bbe8d6a32149b8456031b48df0fa7e9f8/releases/Chroma-Likeness-Marinara-4.5.1-server.44.zip
+          sha256sum -c - <<'HASHES'
+          331c152550da18ea325bf9d14dbc24ddd42e7e1cdf16424cfc7f04af5dde47af  handy-main.zip
+          aeafdae78582d968af422b41411e059c63a91caa0ea5b6ed5984879607d82c93  handy-candidate.zip
+          c9157f79098858b9a570729096845686ec7c347fef73c94770596cccc038d511  chroma-main.zip
+          ff69cd64a51bbc9b4f241e56c2848f54c008b4d1cd43d5c1ae42e810502dfcca  chroma-candidate.zip
+          HASHES
+          docker build --pull --tag devotion-browser-fixture:1.62.0 - <<'DOCKERFILE'
+          FROM mcr.microsoft.com/playwright/python:v1.62.0-noble
+          RUN python -m pip install --no-cache-dir playwright==1.62.0
+          DOCKERFILE
+      - name: Test disposable loopback fixtures with outbound network disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_fixture() {
+            docker run --rm --init --network none --cap-drop ALL --security-opt no-new-privileges \
+              --read-only --tmpfs /tmp:rw,nosuid,nodev,exec,size=1g --shm-size=1g \
+              --pids-limit 512 --memory 6g \
+              -v "$RUNNER_TEMP/devotion-source:/work:ro" \
+              -v "$RUNNER_TEMP/devotion-zips:/zips:ro" \
+              -w /work -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              "$@"
+          }
+          run_fixture devotion-browser-fixture:1.62.0 python -c 'import importlib.metadata as m; from playwright.sync_api import sync_playwright; print("Playwright",m.version("playwright")); p=sync_playwright().start(); b=p.chromium.launch(args=["--no-sandbox"]); print("Chromium",b.version); b.close(); p.stop()'
+          for suite in composer_browser browser house_browser life_browser decision_browser companion hybrid_browser; do
+            echo "==== ${suite} ===="
+            run_fixture devotion-browser-fixture:1.62.0 python "tests/${suite}.py"
+          done
+          for pair in main candidate; do
+            echo "==== pinned ${pair} pair ===="
+            run_fixture -e "HANDY_ZIP=/zips/handy-${pair}.zip" -e "CHROMA_ZIP=/zips/chroma-${pair}.zip" \
+              devotion-browser-fixture:1.62.0 python tests/hybrid_browser.py
+          done
